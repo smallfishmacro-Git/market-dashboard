@@ -1,5 +1,5 @@
 {
-  "run_utc": "2026-11-28 03:28:57",
+  "run_utc": "2026-11-30 15:39:17",
   "backend": "playwright/chromium",
   "symbols_ok": 52,
   "symbols_total": 54,

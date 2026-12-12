@@ -287,59 +287,65 @@ def _sub_days(date_str, days):
     return (dt - timedelta(days=days)).strftime("%Y-%m-%d")
 
 
-def compute_composite(indicators):
+MIN_SCORE = 3        # indicators active (signal in the last 10 calendar days)
+LOW_LOOKBACK = 10    # sessions for the S&P 500 "2-week low" test
+
+
+def compute_composite(indicators, spx_dates, spx_closes):
+    """
+    Composite BTD score and BUY triggers.
+
+    score   : how many of the 9 indicators fired in the last 10 calendar days
+    low2w   : 1 when the S&P 500 closes at its lowest close of the last
+              LOW_LOOKBACK sessions (today included), else 0
+    trigger : score >= MIN_SCORE and low2w == 1
+              (the former "score must rise vs yesterday" condition was
+              dropped: backtests showed it mostly blocked the best entries,
+              e.g. every low in March 2020 after 28 Feb)
+
+    Rows are real S&P 500 sessions only (spx_dates/spx_closes come straight
+    from the SPX CSV).  The aligned indicator series also carry US market
+    holidays with forward-filled prices; those must not become composite
+    rows, otherwise the backtest can "buy" on a closed market and the
+    1W/1M/... offsets stop counting real sessions.
+    """
     all_signal_sets = {}
     for key, ind in indicators.items():
         all_signal_sets[key] = set(ind["signals"])
 
-    spx_dates = indicators["r3fd"]["dates"]
-    spx_values = indicators["r3fd"]["spx"]
-
     composite_dates = []
     composite_scores = []
-    for i, dt in enumerate(spx_dates):
+    composite_spx = []
+    composite_low2w = []
+    for k, dt in enumerate(spx_dates):
         if dt < "2000-01-01":
             continue
+        window_start = _sub_days(dt, 10)
         score = 0
         for key in all_signal_sets:
             for sig_dt in all_signal_sets[key]:
-                if sig_dt <= dt and sig_dt >= _sub_days(dt, 10):
+                if window_start <= sig_dt <= dt:
                     score += 1
                     break
+        close = spx_closes[k]
+        window = spx_closes[max(0, k - LOW_LOOKBACK + 1):k + 1]
         composite_dates.append(dt)
         composite_scores.append(score)
+        composite_spx.append(close)
+        composite_low2w.append(1 if close <= min(window) else 0)
 
     ma2 = rolling_mean(composite_scores, 2)
 
-    # 2-week-low filter: SPX close must be the lowest close of the last
-    # 10 trading days (today included), using the full SPX history.
-    LOW_LOOKBACK = 10
-    spx_idx = {d: k for k, d in enumerate(spx_dates)}
-
-    def _at_2w_low(dt):
-        k = spx_idx.get(dt)
-        if k is None or spx_values[k] is None:
-            return False
-        window = [v for v in spx_values[max(0, k - LOW_LOOKBACK + 1):k + 1]
-                  if v is not None]
-        return bool(window) and spx_values[k] <= min(window)
-
-    triggers = []
-    for i in range(len(composite_scores)):
-        if (composite_scores[i] > 2 and ma2[i] is not None
-                and composite_scores[i] > ma2[i]
-                and _at_2w_low(composite_dates[i])):
-            triggers.append(composite_dates[i])
-
-    spx_map = dict(zip(spx_dates, spx_values))
-    comp_spx = [spx_map.get(d, None) for d in composite_dates]
+    triggers = [composite_dates[i] for i in range(len(composite_dates))
+                if composite_scores[i] >= MIN_SCORE and composite_low2w[i]]
 
     return {
         "dates": composite_dates,
         "scores": composite_scores,
         "ma2": [x if x is not None else 0 for x in ma2],
+        "low2w": composite_low2w,
         "triggers": triggers,
-        "spx": comp_spx,
+        "spx": composite_spx,
     }
 
 
@@ -400,7 +406,13 @@ def main():
         ind["values"] = sampled["values"]
 
     print("Computing composite signal...")
-    composite = compute_composite(indicators)
+    # Real S&P 500 sessions only (sorted, one row per date)
+    spx_sessions = sorted(dict(zip(raw["spx"]["dates"], raw["spx"]["values"])).items())
+    composite = compute_composite(
+        indicators,
+        [d for d, _ in spx_sessions],
+        [v for _, v in spx_sessions],
+    )
 
     print("Computing metrics...")
     metrics = compute_metrics(composite, indicators)
@@ -409,12 +421,13 @@ def main():
     composite["dates"], comp_sampled = downsample(
         composite["dates"],
         {"scores": composite["scores"], "ma2": composite["ma2"],
-         "spx": composite["spx"]},
+         "spx": composite["spx"], "low2w": composite["low2w"]},
         max_points=8000,
     )
     composite["scores"] = comp_sampled["scores"]
     composite["ma2"] = comp_sampled["ma2"]
     composite["spx"] = comp_sampled["spx"]
+    composite["low2w"] = comp_sampled["low2w"]
 
     response = {
         "indicators": indicators,

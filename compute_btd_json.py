@@ -289,6 +289,10 @@ def _sub_days(date_str, days):
 
 MIN_SCORE = 3        # indicators active (signal in the last 10 calendar days)
 LOW_LOOKBACK = 10    # sessions for the S&P 500 "2-week low" test
+MIN_GAP = 5          # a new trigger needs MORE than 5 sessions since the last one
+RETEST_WINDOW = 20   # ... and if it comes within 20 sessions of the last one,
+RETEST_DROP = 0.03   # the S&P 500 must close at least 3% below that trigger's close
+# Mirrored in smallfish-btd/src/App.jsx (BACKTEST tab) - keep both in sync.
 
 
 def compute_composite(indicators, spx_dates, spx_closes):
@@ -298,10 +302,14 @@ def compute_composite(indicators, spx_dates, spx_closes):
     score   : how many of the 9 indicators fired in the last 10 calendar days
     low2w   : 1 when the S&P 500 closes at its lowest close of the last
               LOW_LOOKBACK sessions (today included), else 0
-    trigger : score >= MIN_SCORE and low2w == 1
-              (the former "score must rise vs yesterday" condition was
-              dropped: backtests showed it mostly blocked the best entries,
-              e.g. every low in March 2020 after 28 Feb)
+    trigger : score >= MIN_SCORE and low2w == 1, then spaced out:
+              - more than MIN_GAP sessions after the previous trigger, and
+              - within RETEST_WINDOW sessions of it, a close at least
+                RETEST_DROP below the previous trigger's close
+              (2000-2026 backtest: 250 -> 97 triggers, same 1M and better
+              3M results; the older "score must rise vs yesterday" test was
+              dropped because it blocked the best entries, e.g. every low
+              in March 2020 after 28 Feb)
 
     Rows are real S&P 500 sessions only (spx_dates/spx_closes come straight
     from the SPX CSV).  The aligned indicator series also carry US market
@@ -336,8 +344,20 @@ def compute_composite(indicators, spx_dates, spx_closes):
 
     ma2 = rolling_mean(composite_scores, 2)
 
-    triggers = [composite_dates[i] for i in range(len(composite_dates))
-                if composite_scores[i] >= MIN_SCORE and composite_low2w[i]]
+    triggers = []
+    last = None   # index of the previous trigger
+    for i in range(len(composite_dates)):
+        if composite_scores[i] < MIN_SCORE or not composite_low2w[i]:
+            continue
+        if last is not None:
+            gap = i - last
+            if gap <= MIN_GAP:
+                continue
+            if (gap <= RETEST_WINDOW
+                    and composite_spx[i] > composite_spx[last] * (1 - RETEST_DROP)):
+                continue
+        triggers.append(composite_dates[i])
+        last = i
 
     return {
         "dates": composite_dates,

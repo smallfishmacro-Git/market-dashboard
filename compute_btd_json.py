@@ -290,9 +290,10 @@ def _sub_days(date_str, days):
 MIN_SCORE = 3        # indicators active (signal in the last 10 calendar days)
 LOW_LOOKBACK = 10    # sessions for the S&P 500 "2-week low" test
 MIN_GAP = 5          # a new trigger needs MORE than 5 sessions since the last one
-RETEST_WINDOW = 20   # ... and if it comes within 20 sessions of the last one,
-RETEST_DROP = 0.03   # the S&P 500 must close at least 3% below that trigger's close
-# Mirrored in smallfish-btd/src/App.jsx (BACKTEST tab) - keep both in sync.
+RETEST_WINDOW = 10   # ... and if it comes within 10 sessions of the last one,
+RETEST_DROP = 0.02   # the S&P 500 must close at least 2% below that trigger's close
+# Published as composite.rule: the BTD app's backtest tab and explanation texts
+# read these values, so changing them here is enough.
 
 
 def compute_composite(indicators, spx_dates, spx_closes):
@@ -306,8 +307,8 @@ def compute_composite(indicators, spx_dates, spx_closes):
               - more than MIN_GAP sessions after the previous trigger, and
               - within RETEST_WINDOW sessions of it, a close at least
                 RETEST_DROP below the previous trigger's close
-              (2000-2026 backtest: 250 -> 97 triggers, same 1M and better
-              3M results; the older "score must rise vs yesterday" test was
+              (2000-2026 backtest: 250 -> 104 triggers, about the same 1M
+              and 3M results; the older "score must rise vs yesterday" test was
               dropped because it blocked the best entries, e.g. every low
               in March 2020 after 28 Feb)
 
@@ -364,6 +365,13 @@ def compute_composite(indicators, spx_dates, spx_closes):
         "scores": composite_scores,
         "ma2": [x if x is not None else 0 for x in ma2],
         "low2w": composite_low2w,
+        "rule": {
+            "minScore": MIN_SCORE,
+            "lowLookback": LOW_LOOKBACK,
+            "minGap": MIN_GAP,
+            "retestWindow": RETEST_WINDOW,
+            "retestDrop": RETEST_DROP,
+        },
         "triggers": triggers,
         "spx": composite_spx,
     }

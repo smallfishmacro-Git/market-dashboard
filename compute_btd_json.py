@@ -290,8 +290,10 @@ def _sub_days(date_str, days):
 MIN_SCORE = 3        # indicators active (signal in the last 10 calendar days)
 LOW_LOOKBACK = 10    # sessions for the S&P 500 "2-week low" test
 MIN_GAP = 5          # a new trigger needs MORE than 5 sessions since the last one
-RETEST_WINDOW = 10   # ... and if it comes within 10 sessions of the last one,
+RETEST_WINDOW = 15   # ... and if it comes within 15 sessions of the last one,
 RETEST_DROP = 0.02   # the S&P 500 must close at least 2% below that trigger's close
+EXCEPTION_DROP = 0.03  # a close 3%+ below the last trigger always counts, even
+                       # inside the MIN_GAP sessions (sharp follow-through days)
 # Published as composite.rule: the BTD app's backtest tab and explanation texts
 # read these values, so changing them here is enough.
 
@@ -303,12 +305,15 @@ def compute_composite(indicators, spx_dates, spx_closes):
     score   : how many of the 9 indicators fired in the last 10 calendar days
     low2w   : 1 when the S&P 500 closes at its lowest close of the last
               LOW_LOOKBACK sessions (today included), else 0
-    trigger : score >= MIN_SCORE and low2w == 1, then spaced out:
-              - more than MIN_GAP sessions after the previous trigger, and
-              - within RETEST_WINDOW sessions of it, a close at least
-                RETEST_DROP below the previous trigger's close
-              (2000-2026 backtest: 250 -> 104 triggers, about the same 1M
-              and 3M results; the older "score must rise vs yesterday" test was
+    trigger : score >= MIN_SCORE and low2w == 1, then spaced out. Relative
+              to the previous trigger (gap in sessions, drop = how far the
+              close is below that trigger's close) it needs one of:
+              - gap > RETEST_WINDOW
+              - gap > MIN_GAP and drop >= RETEST_DROP
+              - drop >= EXCEPTION_DROP (any gap)
+              (2000-2026 grid search over the three thresholds: 250 -> 121
+              triggers, 1M +2.3 / 3M +4.1 pt vs an average day, in a stable
+              zone of the grid; the older "score must rise vs yesterday" test was
               dropped because it blocked the best entries, e.g. every low
               in March 2020 after 28 Feb)
 
@@ -352,10 +357,11 @@ def compute_composite(indicators, spx_dates, spx_closes):
             continue
         if last is not None:
             gap = i - last
-            if gap <= MIN_GAP:
-                continue
-            if (gap <= RETEST_WINDOW
-                    and composite_spx[i] > composite_spx[last] * (1 - RETEST_DROP)):
+            drop = 1 - composite_spx[i] / composite_spx[last]
+            allowed = (gap > RETEST_WINDOW
+                       or (gap > MIN_GAP and drop >= RETEST_DROP - 1e-12)
+                       or drop >= EXCEPTION_DROP - 1e-12)
+            if not allowed:
                 continue
         triggers.append(composite_dates[i])
         last = i
@@ -371,6 +377,7 @@ def compute_composite(indicators, spx_dates, spx_closes):
             "minGap": MIN_GAP,
             "retestWindow": RETEST_WINDOW,
             "retestDrop": RETEST_DROP,
+            "exceptionDrop": EXCEPTION_DROP,
         },
         "triggers": triggers,
         "spx": composite_spx,

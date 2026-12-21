@@ -26,7 +26,7 @@ import pandas as pd
 from pandas.tseries.holiday import (AbstractHolidayCalendar, GoodFriday, Holiday, USLaborDay, USMartinLutherKingJr,
                                     USMemorialDay, USPresidentsDay, USThanksgivingDay, nearest_workday, sunday_to_monday)
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.environ.get("MARKET_DASHBOARD", os.path.dirname(os.path.abspath(__file__)))  # the repository that holds data/
 BARCHART = os.environ.get("THRUST_BARCHART", os.path.join(BASE_DIR, "data", "barchart"))
 OUT = os.environ.get("THRUST_V2_OUT", os.path.join(BASE_DIR, "data", "datasets", "btd_thrusts_v2.json"))
 BTD_JSON = os.path.join(BASE_DIR, "data", "datasets", "btd_indicators.json")

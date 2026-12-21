@@ -75,6 +75,10 @@ jobs:
           EQUITY_REGIME_OUTPUT: data/datasets/equity_regime.json
         run: python equity_regime_updater.py
 
+      - name: Compute Buy Window JSON for Vercel app
+        continue-on-error: true   # a failure here must never block the data commit below
+        run: python compute_buy_window_json.py
+
       - name: Commit and push updated data
         run: |
           git config user.name  "github-actions[bot]"

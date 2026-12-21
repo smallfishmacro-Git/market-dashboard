@@ -51,6 +51,10 @@ jobs:
       - name: Compute BTD indicators JSON for Vercel app
         run: python compute_btd_json.py
 
+      - name: Compute Breadth Thrust JSON for Vercel app
+        continue-on-error: true   # a failure here must never block the data commit below
+        run: python compute_thrust_json.py
+
       - name: Compute Market Risk JSON for Vercel app
         run: python compute_market_risk_json.py
 

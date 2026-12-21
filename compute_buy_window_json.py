@@ -24,7 +24,7 @@ import pandas as pd
 
 import compute_thrust_v2_json as T2
 
-BASE = os.path.dirname(os.path.abspath(__file__))
+BASE = os.environ.get("MARKET_DASHBOARD", os.path.dirname(os.path.abspath(__file__)))  # the repository that holds data/
 DATA = os.path.join(BASE, "data", "datasets")
 OUT = os.environ.get("BUY_WINDOW_OUT", os.path.join(DATA, "btd_window.json"))
 YEARS5, MINP, Q, LOOK, SHARE, MINAV, FRESH, WINDOW, START = 1260, 504, .975, 5, .30, 5, 63, 63, "1965-08-01"

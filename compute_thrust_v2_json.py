@@ -34,6 +34,8 @@ FILES = {"spx": "S&P_500_Index_$SPX.csv", "adv": "NYSE_Advancing_Stocks_$NSHU.cs
          "qadv": "NASD_Advancing_Stocks_$QSHU.csv"}
 WINDOW, GATE, GATE_W, CONFIRM, GAP = 20, -0.10, 63, 126, 21
 HORIZONS = [("1W", 5), ("1M", 21), ("3M", 63), ("6M", 126), ("1Y", 252)]
+# Seven closes in the S&P 500 file that two other sources contradict (they are intraday or late-print values). Corrected here, the file stays as it is.
+SPX_FIX = {"2002-10-08": 798.55, "2006-08-02": 1277.41, "2006-08-30": 1305.37, "2006-09-19": 1317.64, "2008-09-30": 1166.36, "2009-07-13": 901.05, "2009-11-27": 1091.49}
 START = "1965-06-01"             # first year of NYSE counts leaves the averages warm by then
 SIGNAL_HIST_FROM = "1998-01-01"
 SIGNALS = [
@@ -74,6 +76,9 @@ def panel():
     spx, q = read(FILES["spx"]), read(FILES["qadv"])
     closed = spx.index[(spx.diff() == 0) & (spx.index > q.index.min()) & ~spx.index.isin(q.index)]
     spx = spx.drop(closed)                                        # unchanged close and no NASDAQ row: exchange closed
+    for d, v in SPX_FIX.items():
+        if pd.Timestamp(d) in spx.index:
+            spx.loc[pd.Timestamp(d)] = v
     P = pd.DataFrame({"spx": spx})
     P["adv"], P["dec"] = read(FILES["adv"]).reindex(P.index), read(FILES["dec"]).reindex(P.index)
     tot = P["adv"] + P["dec"]

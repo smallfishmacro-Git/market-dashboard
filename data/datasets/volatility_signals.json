@@ -1,16 +1,16 @@
 {
-  "last_updated": "2026-12-22",
+  "last_updated": "2026-12-23",
   "data_range": {
     "start": "2008-01-28",
-    "end": "2026-12-22",
-    "trading_days": 4757
+    "end": "2026-12-23",
+    "trading_days": 4758
   },
   "current_signals": {
-    "date": "2026-12-22",
+    "date": "2026-12-23",
     "part3_rule": {
       "signal": "RISK-ON",
       "signal_value": 1,
-      "signals_on": 5,
+      "signals_on": 6,
       "signals_required": 4,
       "individual_signals": {
         "VRatio (VIX3M/VIX > 1)": true,
@@ -20,23 +20,23 @@
         "Fast VRP (EMA7-HV5 > 0)": false,
         "Vol Momentum (SMA50-VIX > 0)": true,
         "VIX Mean Rev (12 < VIX < 20)": true,
-        "VIX3M Mean Rev (12 < VIX3M < 20)": false
+        "VIX3M Mean Rev (12 < VIX3M < 20)": true
       },
       "feature_values": {
-        "VRatio": 1.16,
-        "Contango": 4.16,
-        "Contango Roll": 16.82,
-        "VRP": -9.52,
-        "FVRP": -1.28,
-        "Vol Momentum": 3.83,
-        "VIX": 17.35,
-        "VIX3M": 20.13
+        "VRatio": 1.222,
+        "Contango": 4.99,
+        "Contango Roll": 27.25,
+        "VRP": -11.43,
+        "FVRP": -2.46,
+        "Vol Momentum": 5.51,
+        "VIX": 15.68,
+        "VIX3M": 19.16
       }
     },
     "ml_logreg": {
       "signal": "RISK-ON",
       "signal_value": 1,
-      "probability": 0.4948,
+      "probability": 0.4288,
       "threshold": 0.5,
       "target": "\u22655% drawdown in 20 trading days"
     }
@@ -44,27 +44,27 @@
   "performance": {
     "buy_hold": {
       "label": "Buy & Hold",
-      "cagr": 9.45,
+      "cagr": 9.5,
       "volatility": 19.84,
       "sharpe": 0.48,
       "max_drawdown": -52.58,
-      "total_return": 449.98
+      "total_return": 454.52
     },
     "part3_rule": {
       "label": "Part 3 Rule",
-      "cagr": 7.15,
+      "cagr": 7.2,
       "volatility": 12.87,
       "sharpe": 0.56,
       "max_drawdown": -30.53,
-      "total_return": 268.32
+      "total_return": 271.36
     },
     "ml_logreg": {
       "label": "ML LogReg (p\u22650.50)",
-      "cagr": 4.63,
+      "cagr": 4.68,
       "volatility": 15.02,
       "sharpe": 0.31,
       "max_drawdown": -52.58,
-      "total_return": 135.06
+      "total_return": 137.0
     }
   },
   "equity_curves": {
@@ -5604,6 +5604,10 @@
       {
         "d": "2026-12-22",
         "v": 5.4998
+      },
+      {
+        "d": "2026-12-23",
+        "v": 5.5452
       }
     ],
     "part3_rule": [
@@ -11142,6 +11146,10 @@
       {
         "d": "2026-12-22",
         "v": 3.6832
+      },
+      {
+        "d": "2026-12-23",
+        "v": 3.7136
       }
     ],
     "ml_logreg": [
@@ -16680,6 +16688,10 @@
       {
         "d": "2026-12-22",
         "v": 2.3506
+      },
+      {
+        "d": "2026-12-23",
+        "v": 2.37
       }
     ]
   },
@@ -18692,6 +18704,10 @@
       {
         "d": "2026-12-22",
         "v": 1
+      },
+      {
+        "d": "2026-12-23",
+        "v": 1
       }
     ],
     "ml_probability": [
@@ -20637,19 +20653,19 @@
       },
       {
         "d": "2026-11-30",
-        "v": 0.6679
+        "v": 0.667
       },
       {
         "d": "2026-12-01",
-        "v": 0.5281
+        "v": 0.5282
       },
       {
         "d": "2026-12-02",
-        "v": 0.4975
+        "v": 0.4977
       },
       {
         "d": "2026-12-03",
-        "v": 0.5091
+        "v": 0.5093
       },
       {
         "d": "2026-12-04",
@@ -20661,47 +20677,51 @@
       },
       {
         "d": "2026-12-08",
-        "v": 0.5274
+        "v": 0.5276
       },
       {
         "d": "2026-12-09",
-        "v": 0.506
+        "v": 0.5062
       },
       {
         "d": "2026-12-10",
-        "v": 0.6501
+        "v": 0.6499
       },
       {
         "d": "2026-12-11",
-        "v": 0.5928
+        "v": 0.5925
       },
       {
         "d": "2026-12-14",
-        "v": 0.614
+        "v": 0.6138
       },
       {
         "d": "2026-12-15",
-        "v": 0.6073
+        "v": 0.6072
       },
       {
         "d": "2026-12-16",
-        "v": 0.6131
+        "v": 0.6127
       },
       {
         "d": "2026-12-17",
-        "v": 0.6045
+        "v": 0.6038
       },
       {
         "d": "2026-12-18",
-        "v": 0.5247
+        "v": 0.5239
       },
       {
         "d": "2026-12-21",
-        "v": 0.5023
+        "v": 0.5017
       },
       {
         "d": "2026-12-22",
-        "v": 0.4948
+        "v": 0.4944
+      },
+      {
+        "d": "2026-12-23",
+        "v": 0.4288
       }
     ]
   },

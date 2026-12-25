@@ -1,30 +1,30 @@
 {
-  "generated_at": "2026-12-24T20:14:24.208870+00:00",
+  "generated_at": "2026-12-25T01:45:28.790605+00:00",
   "start_date": "2003-01-03",
-  "end_date": "2026-12-18",
-  "api_start": "2021-12-15",
+  "end_date": "2026-12-25",
+  "api_start": "2021-12-16",
   "frequency": "weekly",
   "latest": {
-    "asof": "2026-12-18",
-    "eps_cny": 421.21,
-    "eps_cny_yoy": 39.25,
-    "eps_cy": 375.85,
-    "eps_ny": 448.19,
-    "eps_q": 384.75,
-    "eps_q_yoy": 36.14,
-    "eps_ttm": 312.05,
-    "yield_blend": 5.96,
-    "rp_blend": 1.03,
+    "asof": "2026-12-25",
+    "eps_cny": 419.82,
+    "eps_cny_yoy": 37.68,
+    "eps_cy": 373.83,
+    "eps_ny": 445.22,
+    "eps_q": 386.47,
+    "eps_q_yoy": 36.19,
+    "eps_ttm": 316.05,
+    "yield_blend": 5.75,
+    "rp_blend": 0.76,
     "rev_breadth": 41.68,
-    "rev_breadth_prior": 40.88,
+    "rev_breadth_prior": 41.68,
     "rev_breadth_median_lt": 37.37,
     "rev_breadth_baseline_52w": 45.75,
-    "score": 2,
-    "regime": "IMPROVING",
+    "score": 0,
+    "regime": "NEUTRAL",
     "components": {
       "growth": 1,
       "breadth": -1,
-      "accel": 1,
+      "accel": -1,
       "quarterly": 1
     }
   },
@@ -20044,6 +20044,22 @@
       "eps_ny_yoy": 41.92046443717486,
       "eps_q_yoy": 36.13613847373187,
       "eps_ttm_yoy": 36.09961510363853
+    },
+    {
+      "date": "2026-12-25",
+      "eps_cny": 419.8224,
+      "eps_cy": 373.8288,
+      "eps_ny": 445.2191,
+      "eps_q": 386.4739,
+      "eps_ttm": 316.0525,
+      "yield_blend": 5.7499,
+      "rp_blend": 0.7599,
+      "rev_breadth": 41.6834,
+      "eps_cny_yoy": 37.67593901917523,
+      "eps_cy_yoy": 34.468808193836,
+      "eps_ny_yoy": 39.8491377753319,
+      "eps_q_yoy": 36.19160016379337,
+      "eps_ttm_yoy": 37.78513187901162
     }
   ],
   "composite": [
@@ -31305,6 +31321,15 @@
       "f_quarterly": 1,
       "score": 2,
       "regime": "IMPROVING"
+    },
+    {
+      "date": "2026-12-25",
+      "f_growth": 1,
+      "f_breadth": -1,
+      "f_accel": -1,
+      "f_quarterly": 1,
+      "score": 0,
+      "regime": "NEUTRAL"
     }
   ]
 }

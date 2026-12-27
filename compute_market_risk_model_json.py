@@ -201,25 +201,37 @@ def lows(p, h):
     return np.minimum(low / e - 1, 0), p.shift(-1 - h) / e - 1
 
 
+def fit(X, y, t):
+    """One logistic model on the rows t. Gives back the function that turns inputs into a chance, and the push of each input in log odds against an average day."""
+    t = t[y.iloc[t].notna().to_numpy()]
+    A = X.iloc[t]
+    med = A.median()
+    s = StandardScaler().fit(A.fillna(med))
+    m = LogisticRegression(**SHRINK, max_iter=500).fit(s.transform(A.fillna(med)), y.iloc[t].astype(int))
+    ready = lambda B: s.transform(B[X.columns].fillna(med))
+    return lambda B: m.predict_proba(ready(B))[:, 1], lambda B: pd.DataFrame(ready(B) * m.coef_[0], B.index, X.columns)
+
+
+def risk_rows(ix, year, h):
+    """What the risk model of a year may learn from: every fifth day since 1966 whose outcome was known before that year began."""
+    return np.arange(ix.searchsorted(pd.Timestamp("1966-01-01")), ix.searchsorted(pd.Timestamp(f"{year}-01-01")) - h - 2)[::5]
+
+
+def risk_outcome(p, h):
+    low, _ = lows(p, h)
+    return (low <= -FALLS[h]).astype(float).where(low.notna())
+
+
 def risk(p, X):
     """Walk forward: the model of a year has seen only days whose outcome was known before that year began."""
     ix, prob, drive = X.index, {}, {}
-    end = pd.Timestamp(f"{ix[-1].year + 1}-01-01")
-    for h, x in FALLS.items():
-        low, _ = lows(p, h)
-        y = (low <= -x).astype(float).where(low.notna())
-        out = pd.Series(np.nan, index=ix)
-        for yr in range(1980, end.year):
+    for h in FALLS:
+        y, out = risk_outcome(p, h), pd.Series(np.nan, index=ix)
+        for yr in range(1980, ix[-1].year + 1):
             i0, i1 = ix.searchsorted(pd.Timestamp(f"{yr}-01-01")), ix.searchsorted(pd.Timestamp(f"{yr + 1}-01-01"))
-            t = np.arange(ix.searchsorted(pd.Timestamp("1966-01-01")), i0 - h - 2)[::5]
-            t = t[y.iloc[t].notna().to_numpy()]
-            A = X.iloc[t]
-            med = A.median()
-            s = StandardScaler().fit(A.fillna(med))
-            m = LogisticRegression(**SHRINK, max_iter=500).fit(s.transform(A.fillna(med)), y.iloc[t].astype(int))
-            B = s.transform(X.iloc[i0:i1].fillna(med))
-            out.iloc[i0:i1] = m.predict_proba(B)[:, 1]
-        c = pd.Series(B[-1] * m.coef_[0], X.columns)                       # push of each family today, in log odds against an average day
+            chance, push = fit(X, y, risk_rows(ix, yr, h))
+            out.iloc[i0:i1] = chance(X.iloc[i0:i1])
+        c = push(X.iloc[-1:]).iloc[0]
         drive[h] = {k: round(float(c[v].sum()), 2) for k, v in FAMILIES.items()}
         prob[h] = out
     return prob, drive
@@ -246,13 +258,23 @@ def hold(entry, exit_, most):
     return pd.Series(s, index=entry.index)
 
 
-def signals(P, f):
-    dd, W, rsi = f["dd"], f["W"], f["rsi"]
+def opportunity(dd, W, rsi):
+    """Hedge Opportunity Score and its three parts."""
     near, weak, fresh = (1 - (-dd - .03) / .07).clip(0, 1), ((W - .4) / .4).clip(0, 1), ((rsi - 30) / 10).clip(0, 1)
-    H = (100 * near * weak * fresh).where(W.notna())
+    return (100 * near * weak * fresh).where(W.notna()), near, weak, fresh
+
+
+def score_hedge(H, W, rsi):
+    """Half after two closes at 50, full after two at 70; until the internals recover, selling is exhausted or 63 sessions are over."""
     a = hold((H >= 50) & (H.shift(1) >= 50), (W < .5) | (rsi < 30), 63)
     top = ((H >= 70) & (H.shift(1) >= 70)).where(a > 0, False).groupby((a.gt(0) & ~a.shift(1, fill_value=0).gt(0)).cumsum()).cummax()
-    tier = a * np.where(top, 1., .5)
+    return a * np.where(top, 1., .5)
+
+
+def signals(P, f):
+    dd, W, rsi = f["dd"], f["W"], f["rsi"]
+    H, near, weak, fresh = opportunity(dd, W, rsi)
+    tier = score_hedge(H, W, rsi)
     corr = lambda b, n: P.spy.rolling(n).corr(b).replace([np.inf, -np.inf], np.nan)
     c = {"vix": corr(P.vix, 7), "vvix": corr(P.vvix, 7), "gold": corr(P.gld, 50)}
     fires = (c["gold"] > .65) & ((c["vix"] > 0) | (c["vvix"] > 0))

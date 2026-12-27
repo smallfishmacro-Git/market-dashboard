@@ -91,6 +91,10 @@ jobs:
         continue-on-error: true   # a failure here must never block the data commit below
         run: python compute_drawdown_probabilities_json.py
 
+      - name: Compute Market Risk command center JSON for Vercel app
+        continue-on-error: true   # a failure here must never block the data commit below
+        run: python compute_market_risk_center_json.py
+
       - name: Commit and push updated data
         run: |
           git config user.name  "github-actions[bot]"

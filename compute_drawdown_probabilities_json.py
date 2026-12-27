@@ -25,8 +25,7 @@ from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
 from scipy.special import ndtr, ndtri
-from sklearn.linear_model import LinearRegression, LogisticRegression
-from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LinearRegression
 
 import compute_market_risk_model_json as M
 
@@ -53,20 +52,33 @@ def years(ix, first):
         yield y, ix.searchsorted(pd.Timestamp(f"{y}-01-01")), ix.searchsorted(pd.Timestamp(f"{y + 1}-01-01"))
 
 
+def realised(p, n):
+    """Volatility of the last n sessions, in logs."""
+    return np.log(((np.log(p).diff() ** 2).rolling(n).mean() * 252) ** .5)
+
+
+def vol_inputs(p, vix):
+    return pd.DataFrame({k: realised(p, n) for k, n in SPANS.items()}).assign(vix=np.log(vix / 100)).replace(-np.inf, np.nan)
+
+
+def vol_model(Z, fut, i0, h):
+    """The regression of a year that starts at row i0, on every third day whose outcome was known by then."""
+    t = np.arange(252, i0 - h)[::3]
+    A, b = Z.iloc[t], fut.iloc[t]
+    ok = A.notna().all(axis=1) & b.notna()
+    return LinearRegression().fit(A[ok], b[ok])
+
+
 def volatility(p, vix, h):
     """Expected volatility over the next h sessions: regression in logs on the last 5, 21, 63 and 252 sessions, and on the VIX from 1996."""
-    r2 = np.log(p).diff() ** 2
-    rms = lambda n: np.log((r2.rolling(n).mean() * 252) ** .5)
-    Z = pd.DataFrame({k: rms(n) for k, n in SPANS.items()}).assign(vix=np.log(vix / 100)).replace(-np.inf, np.nan)
-    fut, out = rms(h).shift(-h), pd.Series(np.nan, p.index)
+    Z, fut, out = vol_inputs(p, vix), realised(p, h).shift(-h), pd.Series(np.nan, p.index)
     for y, i0, i1 in years(p.index, 1968):
         for cols in ([list(SPANS)] if y < 1996 else [list(SPANS), list(Z)]):
-            t = np.arange(252, i0 - h)[::3]
-            A, b, now = Z[cols].iloc[t], fut.iloc[t], Z[cols].iloc[i0:i1]
-            ok, has = A.notna().all(axis=1) & b.notna(), now.notna().all(axis=1)
+            now = Z[cols].iloc[i0:i1]
+            has = now.notna().all(axis=1)
             q = pd.Series(np.nan, now.index)
             if has.any():
-                q[has] = LinearRegression().fit(A[ok], b[ok]).predict(now[has])
+                q[has] = vol_model(Z[cols], fut, i0, h).predict(now[has])
             out.iloc[i0:i1] = q.fillna(out.iloc[i0:i1])
     return np.exp(out)
 
@@ -92,11 +104,8 @@ def logistic(low, X, h, x):
         if y.iloc[t].sum() < 5:
             out.iloc[i0:i1] = y.iloc[:i0 - h].mean()
             continue
-        A = X.iloc[t]
-        med = A.median()
-        s = StandardScaler().fit(A.fillna(med))
-        m = LogisticRegression(**M.SHRINK, max_iter=500).fit(s.transform(A.fillna(med)), y.iloc[t].astype(int))
-        out.iloc[i0:i1] = m.predict_proba(s.transform(X.iloc[i0:i1].fillna(med)))[:, 1]
+        chance, _ = M.fit(X, y, t)
+        out.iloc[i0:i1] = chance(X.iloc[i0:i1])
     return out
 
 

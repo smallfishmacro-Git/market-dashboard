@@ -293,7 +293,7 @@ def analogues(p, Z, now, k=10, gap=126):
         if len(pick) == k:
             break
     base = {h: rnd(fwd[h][1].loc[D.index[0]:].mean(), 4) for h in FALLS}
-    return dict(base=base, rows=[dict(date=iso(t), distance=rnd(d[t], 2), **{f"r{h}": rnd(fwd[h][1][t], 4) for h in FALLS}, low63=rnd(fwd[63][0][t], 4), **{c: rnd(D.at[t, c], 3) for c in D}) for t in pick], now={c: rnd(D.iloc[-1][c], 3) for c in D})
+    return dict(base=base, rows=[dict(date=iso(t), distance=rnd(d[t], 2), **{f"r{h}": rnd(fwd[h][1][t], 4) for h in FALLS}, low63=rnd(fwd[63][0][t], 4), **{c: rnd(D.at[t, c], 4) for c in D}) for t in pick], now={c: rnd(D.iloc[-1][c], 4) for c in D})
 
 
 # ---------- output ----------

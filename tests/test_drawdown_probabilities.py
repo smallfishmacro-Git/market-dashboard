@@ -61,12 +61,14 @@ def test_no_price_is_made_up_when_quotes_are_bad():
         D.spread(q.assign(bid=0.), S, when, rate, np.zeros(10))
 
 
-def test_old_quotes_are_refused(monkeypatch):
+def test_old_quotes_give_a_marked_estimate(monkeypatch):
     q, S, when, _ = chain()
-    monkeypatch.setattr(D, "quotes_cboe", lambda: (q, S, when, "test"))
     monkeypatch.setattr(D, "quotes_yahoo", lambda: (q, S, when, "test"))
-    assert D.live_spread(when, .04, np.zeros(10))[0]["source"] == "test"
-    assert D.live_spread(when + pd.Timedelta(days=10), .04, np.zeros(10))[0] is None
+    trade = lambda day: D.option_trade(day, S, 18., .04, np.random.default_rng(2).normal(0, .15, 5000))
+    assert trade(when)[0]["kind"] == "quote" and trade(when)[1] is None
+    x, why = trade(when + pd.Timedelta(days=10))
+    assert x["kind"] == "estimate" and why and "quoted" not in x and "bid" not in x["legs"][0]
+    assert abs(x["legs"][0]["delta"] + .40) < .01 and abs(x["legs"][1]["delta"] + .15) < .01 and x["cost"] + x["most"] == pytest.approx(x["legs"][0]["strike"] - x["legs"][1]["strike"], abs=.011)
 
 
 def test_advice_follows_the_model():

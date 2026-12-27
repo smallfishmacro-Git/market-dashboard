@@ -13,19 +13,18 @@ compute_drawdown_probabilities_json.py - chances of a fall and what to do about 
                Elevated     chance of a 5% fall within 21 sessions at least 1.25 times its usual frequency
                Normal       everything else
   TRADE      short Micro E-mini futures at the size of the model hedge. The put spread is priced from live SPY quotes if they arrive and are usable;
-             otherwise the file says so and carries no price.
+             otherwise it is estimated from the VIX and marked as an estimate.
 
 Runs after compute_market_risk_model_json.py and uses its inputs and rules. drawdown_probabilities_study.json holds the fixed results of the study.
 """
 import json
 import os
-import re
 import time
 from datetime import datetime, timezone
 
 import numpy as np
 import pandas as pd
-from scipy.special import ndtr
+from scipy.special import ndtr, ndtri
 from sklearn.linear_model import LinearRegression, LogisticRegression
 from sklearn.preprocessing import StandardScaler
 
@@ -148,20 +147,6 @@ def implied(price, F, K, T, D):
     return (lo + hi) / 2
 
 
-def quotes_cboe():
-    import requests
-    r = requests.get("https://cdn.cboe.com/api/global/delayed_quotes/options/SPY.json", timeout=40)
-    r.raise_for_status()
-    d = r.json()
-    rows = []
-    for o in d["data"]["options"]:
-        m = re.fullmatch(r"SPY(\d{6})([CP])(\d{8})", o["option"])
-        if m:
-            rows.append((pd.to_datetime(m[1], format="%y%m%d"), m[2], int(m[3]) / 1000, float(o["bid"]), float(o["ask"])))
-    when = pd.to_datetime(d["data"].get("last_trade_time") or d["timestamp"]).normalize()
-    return pd.DataFrame(rows, columns=["exp", "type", "strike", "bid", "ask"]), float(d["data"]["close"]), when, "Cboe, delayed quotes"
-
-
 def quotes_yahoo():
     import yfinance as yf
     t = yf.Ticker("SPY")
@@ -198,25 +183,45 @@ def spread(q, S, when, rate, moves):
     cost, width = a.ask - b.bid, a.strike - b.strike
     if not 0 < cost < width:
         raise RuntimeError("the spread has no sensible price")
-    pay = lambda s: np.maximum(a.strike - s, 0) - np.maximum(b.strike - s, 0)
-    end = S * np.exp(moves * np.sqrt(n.dte[e] * 252 / 365 / 252))
-    return dict(quoted=iso(when), spy=rnd(S, 2), expiry=iso(e), days=int(n.dte[e]), legs=[dict(side=k, strike=rnd(o.strike, 2), bid=rnd(o.bid, 2), ask=rnd(o.ask, 2), iv=rnd(o.iv, 3), delta=rnd(o.delta, 2)) for k, o in (("Buy", a), ("Sell", b))],
-                cost=rnd(cost, 2), costPct=rnd(cost / S, 4), most=rnd(width - cost, 2), breakeven=rnd(a.strike - cost, 2), breakevenPct=rnd((a.strike - cost) / S - 1, 4), value=rnd(D * pay(end).mean() / cost, 2),
+    return dict(kind="quote", quoted=iso(when), spy=rnd(S, 2), expiry=iso(e), days=int(n.dte[e]), legs=[dict(side=k, strike=rnd(o.strike, 2), bid=rnd(o.bid, 2), ask=rnd(o.ask, 2), iv=rnd(o.iv, 3), delta=rnd(o.delta, 2)) for k, o in (("Buy", a), ("Sell", b))],
+                **result(a.strike, b.strike, cost, S, D, moves, n.dte[e]))
+
+
+def estimate(S, vix, rate, moves, days=45):
+    """The same spread priced from the VIX, for a day without usable quotes. Not a market price, and the file says so.
+    From 2023 to 2025 the put with a delta of 0.40 had an implied volatility of 0.894 times the VIX, the one with 0.15 of 1.131 times.
+    With the ratios of 2008 to 2022, the estimate missed the real cost by 8% of the premium on average in 2023 to 2025."""
+    T, D = days / 365, np.exp(-rate * days / 365)
+    F = S * np.exp((rate - .012) * T)
+    legs = []
+    for side, d, k in (("Buy", .40, .894), ("Sell", .15, 1.131)):
+        s = k * vix / 100
+        K = round(F * np.exp(s * np.sqrt(T) * ndtri(d) + s * s * T / 2))
+        price, delta = black(F, K, T, s, D)
+        legs.append(dict(side=side, strike=float(K), price=float(price), iv=rnd(s, 3), delta=rnd(delta, 2)))
+    a, b = legs
+    cost, width = a["price"] - b["price"], a["strike"] - b["strike"]
+    return dict(kind="estimate", spy=rnd(S, 2), days=days, legs=[{**x, "price": rnd(x["price"], 2)} for x in legs], **result(a["strike"], b["strike"], cost, S, D, moves, days))
+
+
+def result(high, low, cost, S, D, moves, days):
+    """What a put spread can lose and make."""
+    pay = lambda s: np.maximum(high - s, 0) - np.maximum(low - s, 0)
+    end = S * np.exp(moves * np.sqrt(days / 365))
+    return dict(cost=rnd(cost, 2), costPct=rnd(cost / S, 4), most=rnd(high - low - cost, 2), breakeven=rnd(high - cost, 2), breakevenPct=rnd((high - cost) / S - 1, 4), value=rnd(D * pay(end).mean() / cost, 2),
                 payoff=[dict(fall=x, gain=rnd(pay(S * (1 - x)) - cost, 2)) for x in (0., .03, .05, .07, .10, .15)])
 
 
-def live_spread(asof, rate, moves):
-    err = []
-    for get in (quotes_cboe, quotes_yahoo):
-        try:
-            q, S, when, source = get()
-            if abs((when - asof).days) > 4:
-                raise RuntimeError(f"quotes of {iso(when)} do not belong to the close of {iso(asof)}")
-            return dict(source=source, **spread(q, S, when, rate, moves)), None
-        except Exception as e:
-            err.append(f"{get.__name__[7:]}: {type(e).__name__} {str(e)[:120]}")
-    print("no option prices:", " | ".join(err))
-    return None, "No usable live quotes for SPY options at this update."
+def option_trade(asof, spy, vix, rate, moves):
+    """Live quotes if they are there, belong to this close and pass the checks. Otherwise the estimate, with the reason."""
+    try:
+        q, S, when, source = quotes_yahoo()
+        if abs((when - asof).days) > 4:
+            raise RuntimeError(f"quotes of {iso(when)} do not belong to the close of {iso(asof)}")
+        return dict(source=source, **spread(q, S, when, rate, moves)), None
+    except Exception as e:
+        print(f"no option prices: {type(e).__name__} {str(e)[:160]}")
+        return estimate(spy, vix, rate, moves), "No usable live quotes for SPY options at this update. Strikes and cost are estimated from the VIX."
 
 
 def future(spx):
@@ -290,7 +295,7 @@ def main():
     now = dict(tier=float(S0["tier"].iloc[-1]), alert=float(S0["alert"].iloc[-1]), brake=float(S0["brake"].iloc[-1]))
     act = advice(st.iloc[-1], now)
     es, esfrom = future(p.iloc[-1])
-    option, why = live_spread(p.index[-1], float(P.rf.iloc[-1]) * 252, moves)
+    option, why = option_trade(p.index[-1], float(P.spy.iloc[-1]), float(P.vix.iloc[-1]), float(P.rf.iloc[-1]) * 252, moves)
     run = int((st[::-1] == st.iloc[-1]).cumprod().sum())
     top = P.vix.rolling(M.YEARS5, min_periods=252).rank(pct=True)
     c = slice(M.CHART_FROM, None)
@@ -300,7 +305,7 @@ def main():
                series=dict(dates=[iso(d) for d in P.loc[c].index], spx=col(p.loc[c], 2), p5=col(prob[(21, .05)].loc[c], 3), base=col(base.loc[c], 3), p10=col(prob[(63, .10)].loc[c], 3), state=[STATES.index(v) for v in st.loc[c]]), states=STATES, study=json.load(open(STUDY, encoding="utf-8")))
     json.dump(doc, open(OUT + ".tmp", "w", encoding="utf-8"), separators=(",", ":"), allow_nan=False, ensure_ascii=False)
     os.replace(OUT + ".tmp", OUT)
-    print(f"{doc['asOf']}: 5% in 21 sessions {prob[(21, .05)].iloc[-1]:.1%} (usual {freq(21, .05):.1%}), {st.iloc[-1]}, {act['kind']} {act['size']:.0%}, options {'live' if option else 'none'} ({time.time() - t0:.0f}s, {os.path.getsize(OUT) / 1e3:.0f} kB)")
+    print(f"{doc['asOf']}: 5% in 21 sessions {prob[(21, .05)].iloc[-1]:.1%} (usual {freq(21, .05):.1%}), {st.iloc[-1]}, {act['kind']} {act['size']:.0%}, option price: {option['kind']} ({time.time() - t0:.0f}s, {os.path.getsize(OUT) / 1e3:.0f} kB)")
     return P, prob, st, S
 
 

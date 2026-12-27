@@ -12,12 +12,25 @@ if isinstance(sys.stdout, io.TextIOWrapper) and sys.stdout.encoding.lower() not 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SPX_PATH = os.path.join(BASE_DIR, "data", "barchart", "S&P_500_Index_$SPX.csv")
 
+def merge_change_columns(df):
+    """This script used to write the percent change to a column of its own, "Change%", next to Barchart's "%Chg".
+    The extra column made the Barchart update of $SPX fail. Moves its values over and drops it."""
+    if "Change%" not in df.columns:
+        return df
+    old = df["Change%"]
+    empty = df["%Chg"].isna() | df["%Chg"].astype(str).str.strip().isin(["", "0", "0.0"])
+    df["%Chg"] = df["%Chg"].astype(object).where(~(empty & old.notna()), old)
+    return df.drop(columns="Change%")
+
 def fix_spx_ohlc(log_fn=print):
     if not os.path.exists(SPX_PATH):
         log_fn(f"  Warning: SPX CSV not found at {SPX_PATH}"); return False
     df = pd.read_csv(SPX_PATH, parse_dates=True, index_col=0, date_format="%Y-%m-%d")
     df.index = pd.to_datetime(df.index, errors="coerce")
     df = df[df.index.notna()].sort_index()
+    df = merge_change_columns(df)
+    # Barchart writes these as text ("unch", "+0.71%", "1,107,468,000"), Yahoo as numbers.
+    df = df.astype({c: object for c in ("Change", "%Chg", "Volume") if c in df.columns})
     ohlc_cols = ["Open","High","Low","Last"]
     for col in ohlc_cols:
         if col in df.columns:
@@ -50,7 +63,7 @@ def fix_spx_ohlc(log_fn=print):
                         if pd.notna(prev_close) and prev_close != 0:
                             change = round(float(row["Close"]) - prev_close, 2)
                             df.at[date,"Change"] = change
-                            df.at[date,"Change%"] = f"{round(change/prev_close*100,2)}%"
+                            df.at[date,"%Chg"] = f"{round(change/prev_close*100,2)}%"
                     vol = df.at[date,"Volume"] if "Volume" in df.columns else 0
                     if pd.isna(vol) or vol == 0:
                         df.at[date,"Volume"] = int(row.get("Volume",0))
@@ -100,7 +113,7 @@ def fix_spx_ohlc(log_fn=print):
                     if pd.notna(prev_close) and prev_close != 0:
                         change = round(close_val - prev_close, 2)
                         new_row["Change"] = change
-                        new_row["Change%"] = f"{round(change/prev_close*100,2)}%"
+                        new_row["%Chg"] = f"{round(change/prev_close*100,2)}%"
                 df.loc[date] = new_row
                 added += 1
                 log_fn(f"    Added {date.strftime('%Y-%m-%d')}: O={new_row['Open']:.2f} H={new_row['High']:.2f} L={new_row['Low']:.2f} C={new_row['Last']:.2f}")

@@ -185,6 +185,10 @@ def _write_barchart_diag(session, ok, total, log_fn=print):
     log_fn(f"  Barchart: {ok}/{total} symbols OK via {session.backend}")
 
 
+# The seven fields after the date, in the order of the API request below.
+BARCHART_COLS = ["Open", "High", "Low", "Last", "Change", "%Chg", "Volume"]
+
+
 # ── Core Barchart update function ───────────────────────────────────────────────
 def update_symbol(symbol, filename, session, log_fn=print):
     file_path = os.path.join(BARCHART, filename)
@@ -243,7 +247,7 @@ def update_symbol(symbol, filename, session, log_fn=print):
     df1.index = pd.to_datetime(df1.index, errors="coerce")
     df1 = df1[df1.index.notna()].sort_index()
     df1 = df1.iloc[:, :7]
-    df1.columns = df.columns
+    df1.columns = BARCHART_COLS  # not the header of the file: an extra column there stopped the $SPX update
 
     for col in ["Open", "High", "Low", "Last"]:
         if col in df1.columns:
@@ -337,7 +341,7 @@ def update_futures_symbol(symbol, filename, session, log_fn=print):
     df1.index = pd.to_datetime(df1.index, errors="coerce")
     df1 = df1[df1.index.notna()].sort_index()
     df1 = df1.iloc[:, :7]
-    df1.columns = df.columns
+    df1.columns = BARCHART_COLS  # not the header of the file: an extra column there stopped the $SPX update
 
     for col in ["Open", "High", "Low", "Last"]:
         if col in df1.columns:

@@ -460,7 +460,9 @@ def main():
     doc = dict(computedAt=stamp, asOf=iso(P.index[-1]), frozen=iso(frozen), spx=rnd(g(P.spx), 2), high=rnd(g(P.spx.rolling(252).max()), 2), action=act, evidence=T.evidence(n), triggers=T.triggers(n), instruments=T.choose(n), prices=instruments(P), horizons=H,
                change=dict(date=iso(last), size=rnd(S["tactical"][last], 2), before=rnd(S["tactical"].shift(1)[last], 2)), late=joining_late(P, S, held["tactical"]) if n["tactical"] > 0 else None, readings=ready, stateDays=int((st[::-1] == st.iloc[-1]).cumprod().sum()), components=comp, scenarios=sc.run(n["tactical"]))
     a = write(OUT, doc)
-    ev = dict(computedAt=stamp, asOf=doc["asOf"], frozen=doc["frozen"], vixyModel=VIXY_MODEL, tables=table, curve=curve, periods=periods, after=after_signal(P, pos, vixy), rebalancing=rebalancing(P, ief, pos["dynamic"]), history=history)
+    c = slice(M.CHART_FROM, None)
+    daily = dict(dates=[iso(d) for d in P.loc[c].index], futures=col(pos["dynamic"][0].loc[c], 1), cut=col(pos["dynamic"][1].loc[c], 2))
+    ev = dict(computedAt=stamp, asOf=doc["asOf"], frozen=doc["frozen"], vixyModel=VIXY_MODEL, tables=table, curve=curve, periods=periods, daily=daily, after=after_signal(P, pos, vixy), rebalancing=rebalancing(P, ief, pos["dynamic"]), history=history)
     b = write(EVIDENCE, ev)
     print(f"{doc['asOf']}: {act['head']} ({act['code']}), stocks {size_now['stocks']:.0%}, {len(doc['prices']['list'])} prices ({time.time() - t0:.0f}s, {a:.0f} and {b:.0f} kB)")
     return dict(P=P, f=f, S=S, MR=MR, prob=prob, st=st, pos=pos, add=add, size=size, ief=ief, sc=sc, n=n, doc=doc, ev=ev, us=us, world=world, X=X, C=C)

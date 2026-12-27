@@ -1,0 +1,1189 @@
+{
+ "regimes": {
+  "21": {
+   "freq": [
+    8.3,
+    10.6,
+    19.5,
+    26.8,
+    33.1
+   ],
+   "ret": [
+    0.67,
+    0.87,
+    0.7,
+    0.6,
+    1.54
+   ],
+   "share": [
+    26.0,
+    29.0,
+    25.0,
+    8.0,
+    12.0
+   ],
+   "base": 16.2,
+   "auc": 66.5,
+   "auc_late": 64.0,
+   "neg": [
+    36.0,
+    35.0,
+    39.0,
+    43.0,
+    34.0
+   ],
+   "drive": {
+    "Volatility": 0.344,
+    "Trend": 0.146,
+    "Breadth": 0.29
+   }
+  },
+  "42": {
+   "freq": [
+    6.9,
+    7.9,
+    18.4,
+    27.9,
+    27.3
+   ],
+   "ret": [
+    1.44,
+    1.92,
+    1.31,
+    1.14,
+    2.61
+   ],
+   "share": [
+    22.0,
+    32.0,
+    27.0,
+    7.0,
+    12.0
+   ],
+   "base": 14.1,
+   "auc": 66.3,
+   "auc_late": 63.1,
+   "neg": [
+    30.0,
+    32.0,
+    36.0,
+    43.0,
+    33.0
+   ],
+   "drive": {
+    "Volatility": 0.216,
+    "Trend": 0.278,
+    "Breadth": 0.335
+   }
+  },
+  "63": {
+   "freq": [
+    4.6,
+    9.9,
+    16.4,
+    17.2,
+    25.6
+   ],
+   "ret": [
+    2.26,
+    2.33,
+    2.7,
+    3.18,
+    2.77
+   ],
+   "share": [
+    27.0,
+    28.0,
+    27.0,
+    7.0,
+    11.0
+   ],
+   "base": 12.5,
+   "auc": 64.8,
+   "auc_late": 63.0,
+   "neg": [
+    27.0,
+    33.0,
+    30.0,
+    30.0,
+    37.0
+   ],
+   "drive": {
+    "Volatility": 0.147,
+    "Trend": 0.373,
+    "Breadth": 0.294
+   }
+  }
+ },
+ "opportunity": [
+  {
+   "name": "0",
+   "21": {
+    "ret": 0.8,
+    "neg": 38.6,
+    "p3": 32.3,
+    "p5": 16.0,
+    "p10": 4.0,
+    "n": 8827
+   },
+   "42": {
+    "ret": 1.55,
+    "neg": 35.8,
+    "p3": 45.8,
+    "p5": 26.8,
+    "p10": 8.3,
+    "n": 8826
+   },
+   "63": {
+    "ret": 2.3,
+    "neg": 34.3,
+    "p3": 52.5,
+    "p5": 33.4,
+    "p10": 12.5,
+    "n": 8826
+   }
+  },
+  {
+   "name": "1 to 49",
+   "21": {
+    "ret": 0.91,
+    "neg": 36.8,
+    "p3": 31.1,
+    "p5": 14.6,
+    "p10": 2.3,
+    "n": 4473
+   },
+   "42": {
+    "ret": 1.8,
+    "neg": 32.8,
+    "p3": 42.4,
+    "p5": 22.7,
+    "p10": 6.0,
+    "n": 4467
+   },
+   "63": {
+    "ret": 2.61,
+    "neg": 29.4,
+    "p3": 48.3,
+    "p5": 29.4,
+    "p10": 9.8,
+    "n": 4467
+   }
+  },
+  {
+   "name": "50 to 69",
+   "21": {
+    "ret": 0.35,
+    "neg": 38.7,
+    "p3": 35.1,
+    "p5": 20.4,
+    "p10": 4.1,
+    "n": 783
+   },
+   "42": {
+    "ret": 0.82,
+    "neg": 42.6,
+    "p3": 45.8,
+    "p5": 30.4,
+    "p10": 9.4,
+    "n": 780
+   },
+   "63": {
+    "ret": 0.73,
+    "neg": 40.5,
+    "p3": 55.0,
+    "p5": 38.1,
+    "p10": 17.8,
+    "n": 780
+   }
+  },
+  {
+   "name": "70 or more",
+   "21": {
+    "ret": -0.8,
+    "neg": 53.4,
+    "p3": 48.3,
+    "p5": 29.1,
+    "p10": 7.0,
+    "n": 698
+   },
+   "42": {
+    "ret": -1.19,
+    "neg": 57.5,
+    "p3": 64.9,
+    "p5": 48.3,
+    "p10": 21.0,
+    "n": 687
+   },
+   "63": {
+    "ret": -0.54,
+    "neg": 52.9,
+    "p3": 70.6,
+    "p5": 55.3,
+    "p10": 30.9,
+    "n": 666
+   }
+  }
+ ],
+ "all": {
+  "21": {
+   "ret": 0.73,
+   "neg": 38.8,
+   "p3": 32.9,
+   "p5": 16.4,
+   "p10": 3.6,
+   "n": 14781
+  },
+  "42": {
+   "ret": 1.46,
+   "neg": 36.2,
+   "p3": 45.7,
+   "p5": 26.7,
+   "p10": 8.3,
+   "n": 14760
+  },
+  "63": {
+   "ret": 2.18,
+   "neg": 34.0,
+   "p3": 52.2,
+   "p5": 33.4,
+   "p10": 12.8,
+   "n": 14739
+  }
+ },
+ "breadth": {
+  "ret": [
+   2.94,
+   2.12,
+   1.41,
+   -0.2,
+   -1.29
+  ],
+  "p5": [
+   22.0,
+   23.0,
+   31.0,
+   48.0,
+   60.0
+  ],
+  "p10": [
+   5.0,
+   4.0,
+   8.0,
+   23.0,
+   48.0
+  ],
+  "n": [
+   1571,
+   2954,
+   1735,
+   630,
+   118
+  ],
+  "base": 2.18
+ },
+ "alert": {
+  "on": {
+   "21": {
+    "ret": -1.2,
+    "neg": 46.3,
+    "p3": 34.6,
+    "p5": 24.3,
+    "p10": 3.7,
+    "n": 136
+   },
+   "42": {
+    "ret": -1.87,
+    "neg": 48.5,
+    "p3": 51.5,
+    "p5": 36.8,
+    "p10": 10.3,
+    "n": 136
+   },
+   "63": {
+    "ret": -0.81,
+    "neg": 41.9,
+    "p3": 64.7,
+    "p5": 49.3,
+    "p10": 15.4,
+    "n": 136
+   }
+  },
+  "all": {
+   "21": {
+    "ret": 0.79,
+    "neg": 34.9,
+    "p3": 34.1,
+    "p5": 18.9,
+    "p10": 4.9,
+    "n": 4902
+   },
+   "42": {
+    "ret": 1.59,
+    "neg": 31.3,
+    "p3": 46.4,
+    "p5": 29.1,
+    "p10": 11.2,
+    "n": 4881
+   },
+   "63": {
+    "ret": 2.42,
+    "neg": 28.7,
+    "p3": 52.5,
+    "p5": 35.0,
+    "p10": 16.1,
+    "n": 4860
+   }
+  }
+ },
+ "backtests": [
+  {
+   "name": "2011 to 2026",
+   "evidence": "Seen while building",
+   "rows": [
+    {
+     "rule": "Buy and hold",
+     "CAGR": 13.66,
+     "MaxDD": -33.72,
+     "Sharpe": 0.74,
+     "Calmar": 0.41,
+     "up": 100.0,
+     "down": 100.0,
+     "avgH": 0.0,
+     "const_Sh": 0.74,
+     "const_DD": -33.72
+    },
+    {
+     "rule": "200-day average",
+     "CAGR": 8.88,
+     "MaxDD": -20.03,
+     "Sharpe": 0.63,
+     "Calmar": 0.44,
+     "up": 71.99,
+     "down": 78.21,
+     "avgH": 15.88,
+     "const_Sh": 0.74,
+     "const_DD": -28.95
+    },
+    {
+     "rule": "Trend Health <=55",
+     "CAGR": 10.25,
+     "MaxDD": -13.87,
+     "Sharpe": 0.82,
+     "Calmar": 0.74,
+     "up": 67.74,
+     "down": 60.49,
+     "avgH": 23.72,
+     "const_Sh": 0.74,
+     "const_DD": -26.51
+    },
+    {
+     "rule": "Best single: A/D weak near high",
+     "CAGR": 14.14,
+     "MaxDD": -33.72,
+     "Sharpe": 0.8,
+     "Calmar": 0.42,
+     "up": 88.68,
+     "down": 74.29,
+     "avgH": 14.86,
+     "const_Sh": 0.74,
+     "const_DD": -29.26
+    },
+    {
+     "rule": "Best single: VIX>VIX3M",
+     "CAGR": 8.73,
+     "MaxDD": -34.44,
+     "Sharpe": 0.57,
+     "Calmar": 0.25,
+     "up": 83.31,
+     "down": 101.06,
+     "avgH": 7.69,
+     "const_Sh": 0.74,
+     "const_DD": -31.44
+    },
+    {
+     "rule": "Market Risk Score >=90 (1M)",
+     "CAGR": 9.99,
+     "MaxDD": -23.85,
+     "Sharpe": 0.68,
+     "Calmar": 0.42,
+     "up": 81.23,
+     "down": 88.52,
+     "avgH": 10.78,
+     "const_Sh": 0.74,
+     "const_DD": -30.51
+    },
+    {
+     "rule": "Hedge Opportunity Score",
+     "CAGR": 16.31,
+     "MaxDD": -33.72,
+     "Sharpe": 0.93,
+     "Calmar": 0.48,
+     "up": 89.31,
+     "down": 61.39,
+     "avgH": 15.04,
+     "const_Sh": 0.74,
+     "const_DD": -29.2
+    },
+    {
+     "rule": "HOS + correlation alert",
+     "CAGR": 16.6,
+     "MaxDD": -31.07,
+     "Sharpe": 0.97,
+     "Calmar": 0.53,
+     "up": 87.64,
+     "down": 56.2,
+     "avgH": 19.31,
+     "const_Sh": 0.74,
+     "const_DD": -27.89
+    },
+    {
+     "rule": "Volatility brake",
+     "CAGR": 11.39,
+     "MaxDD": -19.14,
+     "Sharpe": 0.78,
+     "Calmar": 0.6,
+     "up": 85.86,
+     "down": 88.77,
+     "avgH": 9.41,
+     "const_Sh": 0.74,
+     "const_DD": -30.92
+    },
+    {
+     "rule": "Combined system",
+     "CAGR": 14.09,
+     "MaxDD": -15.63,
+     "Sharpe": 1.1,
+     "Calmar": 0.9,
+     "up": 74.93,
+     "down": 49.03,
+     "avgH": 27.26,
+     "const_Sh": 0.74,
+     "const_DD": -25.39
+    }
+   ]
+  },
+  {
+   "name": "2007 to 2026",
+   "evidence": "Seen while building",
+   "rows": [
+    {
+     "rule": "Buy and hold",
+     "CAGR": 10.4,
+     "MaxDD": -55.19,
+     "Sharpe": 0.52,
+     "Calmar": 0.19,
+     "up": 100.0,
+     "down": 100.0,
+     "avgH": 0.0,
+     "const_Sh": 0.52,
+     "const_DD": -55.19
+    },
+    {
+     "rule": "200-day average",
+     "CAGR": 7.43,
+     "MaxDD": -20.93,
+     "Sharpe": 0.53,
+     "Calmar": 0.36,
+     "up": 67.55,
+     "down": 65.58,
+     "avgH": 22.12,
+     "const_Sh": 0.52,
+     "const_DD": -45.27
+    },
+    {
+     "rule": "Trend Health <=55",
+     "CAGR": 9.2,
+     "MaxDD": -15.71,
+     "Sharpe": 0.73,
+     "Calmar": 0.59,
+     "up": 62.83,
+     "down": 48.04,
+     "avgH": 28.96,
+     "const_Sh": 0.52,
+     "const_DD": -41.89
+    },
+    {
+     "rule": "Best single: A/D weak near high",
+     "CAGR": 11.09,
+     "MaxDD": -53.36,
+     "Sharpe": 0.57,
+     "Calmar": 0.21,
+     "up": 90.67,
+     "down": 80.91,
+     "avgH": 13.4,
+     "const_Sh": 0.52,
+     "const_DD": -49.35
+    },
+    {
+     "rule": "Best single: VIX>VIX3M",
+     "CAGR": 7.19,
+     "MaxDD": -37.95,
+     "Sharpe": 0.45,
+     "Calmar": 0.19,
+     "up": 84.27,
+     "down": 93.4,
+     "avgH": 9.97,
+     "const_Sh": 0.52,
+     "const_DD": -50.9
+    },
+    {
+     "rule": "Market Risk Score >=90 (1M)",
+     "CAGR": 8.53,
+     "MaxDD": -23.85,
+     "Sharpe": 0.58,
+     "Calmar": 0.36,
+     "up": 76.98,
+     "down": 74.34,
+     "avgH": 16.55,
+     "const_Sh": 0.52,
+     "const_DD": -47.9
+    },
+    {
+     "rule": "Hedge Opportunity Score",
+     "CAGR": 13.12,
+     "MaxDD": -51.48,
+     "Sharpe": 0.67,
+     "Calmar": 0.25,
+     "up": 90.66,
+     "down": 69.71,
+     "avgH": 14.13,
+     "const_Sh": 0.52,
+     "const_DD": -49.02
+    },
+    {
+     "rule": "HOS + correlation alert",
+     "CAGR": 13.25,
+     "MaxDD": -51.48,
+     "Sharpe": 0.69,
+     "Calmar": 0.26,
+     "up": 88.09,
+     "down": 64.93,
+     "avgH": 18.73,
+     "const_Sh": 0.52,
+     "const_DD": -46.88
+    },
+    {
+     "rule": "Volatility brake",
+     "CAGR": 9.43,
+     "MaxDD": -32.21,
+     "Sharpe": 0.63,
+     "Calmar": 0.29,
+     "up": 82.52,
+     "down": 79.01,
+     "avgH": 12.82,
+     "const_Sh": 0.52,
+     "const_DD": -49.62
+    },
+    {
+     "rule": "Combined system",
+     "CAGR": 12.09,
+     "MaxDD": -26.03,
+     "Sharpe": 0.91,
+     "Calmar": 0.46,
+     "up": 72.22,
+     "down": 47.42,
+     "avgH": 29.67,
+     "const_Sh": 0.52,
+     "const_DD": -41.53
+    }
+   ]
+  },
+  {
+   "name": "1980 to 2026",
+   "evidence": "Seen while building",
+   "rows": [
+    {
+     "rule": "Buy and hold",
+     "CAGR": 12.08,
+     "MaxDD": -55.19,
+     "Sharpe": 0.5,
+     "Calmar": 0.22,
+     "up": 100.0,
+     "down": 100.0,
+     "avgH": 0.0,
+     "const_Sh": 0.5,
+     "const_DD": -55.19
+    },
+    {
+     "rule": "200-day average",
+     "CAGR": 10.41,
+     "MaxDD": -32.97,
+     "Sharpe": 0.53,
+     "Calmar": 0.32,
+     "up": 72.91,
+     "down": 62.45,
+     "avgH": 23.66,
+     "const_Sh": 0.5,
+     "const_DD": -44.52
+    },
+    {
+     "rule": "Best single: A/D weak near high",
+     "CAGR": 12.87,
+     "MaxDD": -53.36,
+     "Sharpe": 0.56,
+     "Calmar": 0.24,
+     "up": 90.34,
+     "down": 78.46,
+     "avgH": 11.99,
+     "const_Sh": 0.5,
+     "const_DD": -49.99
+    },
+    {
+     "rule": "Market Risk Score >=90 (1M)",
+     "CAGR": 11.11,
+     "MaxDD": -47.6,
+     "Sharpe": 0.54,
+     "Calmar": 0.23,
+     "up": 84.01,
+     "down": 78.5,
+     "avgH": 11.65,
+     "const_Sh": 0.5,
+     "const_DD": -50.14
+    },
+    {
+     "rule": "Hedge Opportunity Score",
+     "CAGR": 12.87,
+     "MaxDD": -51.48,
+     "Sharpe": 0.56,
+     "Calmar": 0.25,
+     "up": 87.74,
+     "down": 73.95,
+     "avgH": 13.63,
+     "const_Sh": 0.5,
+     "const_DD": -49.25
+    },
+    {
+     "rule": "HOS + correlation alert",
+     "CAGR": 12.88,
+     "MaxDD": -51.48,
+     "Sharpe": 0.57,
+     "Calmar": 0.25,
+     "up": 86.54,
+     "down": 71.78,
+     "avgH": 15.73,
+     "const_Sh": 0.5,
+     "const_DD": -48.29
+    },
+    {
+     "rule": "Volatility brake",
+     "CAGR": 11.15,
+     "MaxDD": -43.57,
+     "Sharpe": 0.55,
+     "Calmar": 0.26,
+     "up": 86.95,
+     "down": 83.87,
+     "avgH": 10.17,
+     "const_Sh": 0.5,
+     "const_DD": -50.81
+    },
+    {
+     "rule": "Combined system",
+     "CAGR": 11.93,
+     "MaxDD": -43.18,
+     "Sharpe": 0.65,
+     "Calmar": 0.28,
+     "up": 75.32,
+     "down": 58.76,
+     "avgH": 24.12,
+     "const_Sh": 0.5,
+     "const_DD": -44.29
+    }
+   ]
+  }
+ ],
+ "vixy": [
+  {
+   "model": "100% SPY",
+   "CAGR": 13.66,
+   "MaxDD": -33.72,
+   "Sharpe": 0.74,
+   "Calmar": 0.41,
+   "up": 100.01,
+   "down": 100.0
+  },
+  {
+   "model": "Benchmark VIX>VIX3M",
+   "CAGR": 12.28,
+   "MaxDD": -21.99,
+   "Sharpe": 0.9,
+   "Calmar": 0.56,
+   "up": 69.52,
+   "down": 49.71
+  },
+  {
+   "model": "Fixed eVRP(5D)+VIX3M",
+   "CAGR": 12.84,
+   "MaxDD": -20.4,
+   "Sharpe": 0.89,
+   "Calmar": 0.63,
+   "up": 79.04,
+   "down": 64.84
+  },
+  {
+   "model": "Sizing eVRP(5D)+VIX3M",
+   "CAGR": 14.85,
+   "MaxDD": -22.72,
+   "Sharpe": 0.92,
+   "Calmar": 0.65,
+   "up": 78.3,
+   "down": 46.34
+  },
+  {
+   "model": "Fixed eVRP(10D)+VIX3M",
+   "CAGR": 12.33,
+   "MaxDD": -19.84,
+   "Sharpe": 0.85,
+   "Calmar": 0.62,
+   "up": 79.27,
+   "down": 69.06
+  },
+  {
+   "model": "Sizing eVRP(10D)+VIX3M",
+   "CAGR": 13.76,
+   "MaxDD": -22.72,
+   "Sharpe": 0.87,
+   "Calmar": 0.61,
+   "up": 78.81,
+   "down": 55.22
+  },
+  {
+   "model": "Fixed eVRP(5D)+MA30",
+   "CAGR": 13.93,
+   "MaxDD": -22.73,
+   "Sharpe": 0.97,
+   "Calmar": 0.61,
+   "up": 82.54,
+   "down": 63.61
+  },
+  {
+   "model": "Sizing eVRP(5D)+MA30",
+   "CAGR": 15.35,
+   "MaxDD": -24.45,
+   "Sharpe": 0.96,
+   "Calmar": 0.63,
+   "up": 81.24,
+   "down": 47.7
+  },
+  {
+   "model": "Fixed eVRP(10D)+MA30",
+   "CAGR": 12.39,
+   "MaxDD": -21.09,
+   "Sharpe": 0.86,
+   "Calmar": 0.59,
+   "up": 79.01,
+   "down": 67.64
+  },
+  {
+   "model": "Sizing eVRP(10D)+MA30",
+   "CAGR": 13.45,
+   "MaxDD": -23.48,
+   "Sharpe": 0.85,
+   "Calmar": 0.57,
+   "up": 77.45,
+   "down": 53.88
+  },
+  {
+   "model": "Fixed eVRP(10D)",
+   "CAGR": 11.27,
+   "MaxDD": -17.61,
+   "Sharpe": 0.8,
+   "Calmar": 0.64,
+   "up": 69.3,
+   "down": 55.99
+  },
+  {
+   "model": "Sizing eVRP(10D)",
+   "CAGR": 12.44,
+   "MaxDD": -22.72,
+   "Sharpe": 0.8,
+   "Calmar": 0.55,
+   "up": 67.79,
+   "down": 41.73
+  }
+ ],
+ "episodes": [
+  {
+   "peak": "1966-02-09",
+   "trough": "1966-10-07",
+   "fall": -22.18,
+   "HOS_or_alert_near_peak": false,
+   "first": "",
+   "src": "",
+   "avg_hedge": 0.03,
+   "mkt": -20.06,
+   "with_hedge": -20.06,
+   "with_final": -19.71
+  },
+  {
+   "peak": "1967-09-25",
+   "trough": "1968-03-05",
+   "fall": -10.11,
+   "HOS_or_alert_near_peak": false,
+   "first": "",
+   "src": "",
+   "avg_hedge": 0.0,
+   "mkt": -8.33,
+   "with_hedge": -8.33,
+   "with_final": -8.33
+  },
+  {
+   "peak": "1968-11-29",
+   "trough": "1970-05-26",
+   "fall": -36.06,
+   "HOS_or_alert_near_peak": false,
+   "first": "",
+   "src": "",
+   "avg_hedge": 0.01,
+   "mkt": -32.55,
+   "with_hedge": -32.55,
+   "with_final": -30.96
+  },
+  {
+   "peak": "1973-01-11",
+   "trough": "1974-10-03",
+   "fall": -48.2,
+   "HOS_or_alert_near_peak": false,
+   "first": "",
+   "src": "",
+   "avg_hedge": 0.17,
+   "mkt": -44.7,
+   "with_hedge": -39.31,
+   "with_final": -29.44
+  },
+  {
+   "peak": "1980-11-28",
+   "trough": "1982-08-12",
+   "fall": -27.11,
+   "HOS_or_alert_near_peak": true,
+   "first": "1980-11-07",
+   "src": "HOS",
+   "avg_hedge": 0.13,
+   "mkt": -20.05,
+   "with_hedge": -8.76,
+   "with_final": -7.18
+  },
+  {
+   "peak": "1983-10-10",
+   "trough": "1984-07-24",
+   "fall": -14.38,
+   "HOS_or_alert_near_peak": true,
+   "first": "1983-08-16",
+   "src": "HOS",
+   "avg_hedge": 0.27,
+   "mkt": -10.35,
+   "with_hedge": -9.19,
+   "with_final": -9.08
+  },
+  {
+   "peak": "1987-08-25",
+   "trough": "1987-12-04",
+   "fall": -33.51,
+   "HOS_or_alert_near_peak": false,
+   "first": "",
+   "src": "",
+   "avg_hedge": 0.62,
+   "mkt": -32.27,
+   "with_hedge": -23.4,
+   "with_final": -16.58
+  },
+  {
+   "peak": "1989-10-09",
+   "trough": "1990-01-30",
+   "fall": -10.23,
+   "HOS_or_alert_near_peak": true,
+   "first": "1989-10-19",
+   "src": "HOS",
+   "avg_hedge": 0.67,
+   "mkt": -9.12,
+   "with_hedge": -3.87,
+   "with_final": -3.97
+  },
+  {
+   "peak": "1990-07-16",
+   "trough": "1990-10-11",
+   "fall": -19.92,
+   "HOS_or_alert_near_peak": true,
+   "first": "1990-05-15",
+   "src": "HOS",
+   "avg_hedge": 0.31,
+   "mkt": -18.8,
+   "with_hedge": -14.85,
+   "with_final": -11.79
+  },
+  {
+   "peak": "1997-10-07",
+   "trough": "1997-10-27",
+   "fall": -10.8,
+   "HOS_or_alert_near_peak": false,
+   "first": "",
+   "src": "",
+   "avg_hedge": 0.0,
+   "mkt": -10.38,
+   "with_hedge": -10.38,
+   "with_final": -10.37
+  },
+  {
+   "peak": "1998-07-17",
+   "trough": "1998-08-31",
+   "fall": -19.34,
+   "HOS_or_alert_near_peak": true,
+   "first": "1998-05-18",
+   "src": "HOS",
+   "avg_hedge": 0.6,
+   "mkt": -18.92,
+   "with_hedge": -11.28,
+   "with_final": -6.95
+  },
+  {
+   "peak": "1999-07-16",
+   "trough": "1999-10-15",
+   "fall": -12.08,
+   "HOS_or_alert_near_peak": false,
+   "first": "",
+   "src": "",
+   "avg_hedge": 0.29,
+   "mkt": -11.22,
+   "with_hedge": -6.87,
+   "with_final": -7.11
+  },
+  {
+   "peak": "2000-03-24",
+   "trough": "2002-10-09",
+   "fall": -49.15,
+   "HOS_or_alert_near_peak": true,
+   "first": "2000-03-16",
+   "src": "HOS",
+   "avg_hedge": 0.27,
+   "mkt": -47.2,
+   "with_hedge": -44.28,
+   "with_final": -41.49
+  },
+  {
+   "peak": "2007-10-09",
+   "trough": "2009-03-09",
+   "fall": -56.78,
+   "HOS_or_alert_near_peak": true,
+   "first": "2007-08-09",
+   "src": "HOS",
+   "avg_hedge": 0.52,
+   "mkt": -54.77,
+   "with_hedge": -47.51,
+   "with_final": -22.07
+  },
+  {
+   "peak": "2015-05-21",
+   "trough": "2016-02-11",
+   "fall": -14.16,
+   "HOS_or_alert_near_peak": true,
+   "first": "2015-03-23",
+   "src": "HOS",
+   "avg_hedge": 0.74,
+   "mkt": -12.72,
+   "with_hedge": 1.7,
+   "with_final": 2.2
+  },
+  {
+   "peak": "2018-01-26",
+   "trough": "2018-02-08",
+   "fall": -10.16,
+   "HOS_or_alert_near_peak": true,
+   "first": "2018-01-22",
+   "src": "alert",
+   "avg_hedge": 0.44,
+   "mkt": -9.06,
+   "with_hedge": -6.66,
+   "with_final": -5.67
+  },
+  {
+   "peak": "2018-09-20",
+   "trough": "2018-12-24",
+   "fall": -19.78,
+   "HOS_or_alert_near_peak": true,
+   "first": "2018-07-23",
+   "src": "HOS",
+   "avg_hedge": 0.78,
+   "mkt": -18.7,
+   "with_hedge": 0.16,
+   "with_final": 0.46
+  },
+  {
+   "peak": "2020-02-19",
+   "trough": "2020-03-23",
+   "fall": -33.92,
+   "HOS_or_alert_near_peak": true,
+   "first": "2020-01-16",
+   "src": "alert",
+   "avg_hedge": 0.56,
+   "mkt": -33.4,
+   "with_hedge": -30.9,
+   "with_final": -13.38
+  },
+  {
+   "peak": "2022-01-03",
+   "trough": "2022-10-12",
+   "fall": -25.43,
+   "HOS_or_alert_near_peak": true,
+   "first": "2021-11-02",
+   "src": "HOS",
+   "avg_hedge": 0.52,
+   "mkt": -24.06,
+   "with_hedge": -12.49,
+   "with_final": -6.1
+  },
+  {
+   "peak": "2025-02-19",
+   "trough": "2025-04-08",
+   "fall": -18.9,
+   "HOS_or_alert_near_peak": true,
+   "first": "2024-12-23",
+   "src": "HOS",
+   "avg_hedge": 0.15,
+   "mkt": -18.56,
+   "with_hedge": -18.56,
+   "with_final": -15.43
+  },
+  {
+   "peak": "2026-10-06",
+   "trough": "2026-12-15",
+   "fall": -11.84,
+   "HOS_or_alert_near_peak": true,
+   "first": "2026-08-21",
+   "src": "HOS",
+   "avg_hedge": 0.85,
+   "mkt": -11.13,
+   "with_hedge": -0.64,
+   "with_final": -1.73
+  }
+ ],
+ "eras": [
+  [
+   "1966",
+   "1972",
+   {
+    "none": 0.21,
+    "HOS+alert": 0.14,
+    "combined": 0.13
+   },
+   {
+    "none": -32.9,
+    "combined": -31.4
+   }
+  ],
+  [
+   "1973",
+   "1981",
+   {
+    "none": -0.15,
+    "HOS+alert": 0.04,
+    "combined": 0.07
+   },
+   {
+    "none": -45.1,
+    "combined": -33.1
+   }
+  ],
+  [
+   "1982",
+   "1989",
+   {
+    "none": 0.63,
+    "HOS+alert": 0.6,
+    "combined": 0.65
+   },
+   {
+    "none": -33.0,
+    "combined": -17.4
+   }
+  ],
+  [
+   "1990",
+   "1999",
+   {
+    "none": 0.86,
+    "HOS+alert": 0.76,
+    "combined": 0.78
+   },
+   {
+    "none": -19.2,
+    "combined": -12.4
+   }
+  ],
+  [
+   "2000",
+   "2009",
+   {
+    "none": -0.05,
+    "HOS+alert": -0.03,
+    "combined": -0.08
+   },
+   {
+    "none": -55.2,
+    "combined": -43.2
+   }
+  ],
+  [
+   "2010",
+   "2019",
+   {
+    "none": 0.89,
+    "HOS+alert": 1.18,
+    "combined": 1.27
+   },
+   {
+    "none": -19.3,
+    "combined": -15.1
+   }
+  ],
+  [
+   "2020",
+   "2026",
+   {
+    "none": 0.62,
+    "HOS+alert": 0.78,
+    "combined": 0.9
+   },
+   {
+    "none": -33.7,
+    "combined": -15.6
+   }
+  ]
+ ],
+ "unseen": [
+  [
+   "US 1928 to 1965, score at 50 or more (main test)",
+   "+0.1% in three months, normally +2.4%. Chance of luck 9%, limit 5%",
+   false
+  ],
+  [
+   "US 1946 to 1965, part of the test above",
+   "+0.3% against +3.1%. Chance of luck below 0.1%",
+   true
+  ],
+  [
+   "15 country funds, 1998 to 2026",
+   "Returns below normal in 14 of 15, by 5 points on average",
+   true
+  ],
+  [
+   "Risk ranking, US 1928 to 1965",
+   "74, 74 and 77 of 100 pairs in the right order",
+   true
+  ],
+  [
+   "Whole system, US 1928 to 1965",
+   "Sharpe 0.60 against 0.46 for a constant hedge, worst fall −66% against −76%",
+   true
+  ],
+  [
+   "Whole system, countries 1998 to 2011",
+   "Sharpe 0.32 against 0.27, worst fall −39% against −53%",
+   true
+  ],
+  [
+   "Whole system, countries 2012 to 2026",
+   "Sharpe 0.45 against 0.47, worst fall −23% against −33%",
+   false
+  ]
+ ]
+}

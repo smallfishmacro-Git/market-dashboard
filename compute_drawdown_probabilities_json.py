@@ -6,9 +6,10 @@ compute_drawdown_probabilities_json.py - chances of a fall and what to do about 
                1 volatility only: past worst falls divided by the volatility expected on their day, rescaled to the volatility expected now
                2 logistic regression on volatility, trend and breadth (the inputs of the Market Risk Score)
              126 sessions were tested as well: no better than the historical frequency, so there is no forecast, only the frequency.
-  STATE      one of five situations, first match wins. Only the first state after "Exhaustion" had protection that did not cost money on average
+  STATE      one of six situations, first match wins. Only the first state after "Exhaustion" had protection that did not cost money on average
                Exhaustion   RSI (14) below 30, or VIX above VIX3M with the VIX in the top tenth of five years
                Attractive   a tactical hedge of the model is on (Hedge Opportunity Score or correlation alert)
+               Rally        the rally hedge is on: a bounce below the 200-day average with high pressure (Short the Rally 2.0)
                Late stage   volatility brake above 15%, or below the 200-day average with the VIX above its five-year median
                Elevated     chance of a 5% fall within 21 sessions at least 1.25 times its usual frequency
                Normal       everything else
@@ -34,7 +35,7 @@ STUDY = os.path.join(M.DATA, "drawdown_probabilities_study.json")
 FALLS, HORIZONS = (.02, .03, .05, .07, .10, .15), (10, 21, 42, 63)
 SPANS = {"v5": 5, "v21": 21, "v63": 63, "v252": 252}
 COLS = M.VOL + M.TREND + M.BREADTH
-STATES = ["Normal", "Elevated", "Late stage", "Attractive", "Exhaustion"]
+STATES = ["Normal", "Elevated", "Late stage", "Attractive", "Exhaustion", "Rally"]
 rnd, iso, col = M.rnd, M.iso, M.col
 
 
@@ -129,12 +130,13 @@ def usual(low, x, h):
 
 
 # ---------- state ----------
-def states(rsi, vix, vix3m, b200, brake, tactical, rel):
+def states(rsi, vix, vix3m, b200, brake, near_high, bounce, rel):
     top = vix.rolling(M.YEARS5, min_periods=252).rank(pct=True)
     s = pd.Series("Normal", rsi.index)
     s[rel >= 1.25] = "Elevated"
     s[(brake > .15) | ((b200 < 0) & (top > .5))] = "Late stage"
-    s[tactical > 0] = "Attractive"
+    s[bounce > 0] = "Rally"
+    s[near_high > 0] = "Attractive"
     s[(rsi < 30) | ((vix > vix3m) & (top > .9))] = "Exhaustion"
     return s
 
@@ -246,7 +248,7 @@ def future(spx):
 
 def advice(state, n):
     """The instrument for each state, as the study found it. Size is the hedge of the model; nothing here changes it."""
-    t, b = max(n["tier"], n["alert"]), n["brake"]
+    t, b = max(n["tier"], n["alert"], n["rally"]), n["brake"]
     if t > 0:       # an open hedge ends by its own rules, also in exhaustion; an RSI below 30 has already closed it
         return dict(kind="Keep the open hedge" if state == "Exhaustion" else "Short index futures", size=max(t, b), tactical=max(t, b), cut=0.)
     if state == "Exhaustion":
@@ -279,14 +281,14 @@ def main():
     t0 = time.time()
     P, C, _ = M.panel()
     f, _, _, X = M.features(P, C)
-    p, S0 = P.spx, M.signals(P, f)
+    p, S0 = P.spx, M.signals(P, f, M.rally(P, f)[0])
     vix3m = M.bar("CBOE_3-Month_VIX_$VXV").reindex(P.index).ffill(limit=3)
     low, S, prob = chances(p, P.vix, X)
     if not all(np.isfinite(q.iloc[-1]) for q in prob.values()):
         raise SystemExit("no chance for the last session. The last good file stays.")
     base = usual(low[21], .05, 21)
     rel = prob[(21, .05)] / base
-    st = states(f["rsi"], P.vix, vix3m, f["b200"], S0["brake"], S0["tactical"], rel)
+    st = states(f["rsi"], P.vix, vix3m, f["b200"], S0["brake"], S0["near_high"], S0["rally"], rel)
     since = slice("1966-01-01", None)
     freq = lambda h, x: float((low[h].loc[since].dropna() <= -x).mean())
     half = worst(p, 126).loc[since].dropna()
@@ -301,7 +303,7 @@ def main():
         fan.append(dict(h=h, vol=rnd(S[h].iloc[-1], 4), **{f"q{c}": rnd(np.quantile(e, c / 100), 4) for c in (5, 25, 50, 75, 95)}, end5=rnd((e <= -.05).mean(), 4), low5=rnd((w <= -.05).mean(), 4), lowMedian=rnd(np.median(w), 4), low5pct=rnd(np.quantile(w, .05), 4)))
         if h == 21:
             moves = (z * S[h].iloc[-1]).to_numpy()
-    now = dict(tier=float(S0["tier"].iloc[-1]), alert=float(S0["alert"].iloc[-1]), brake=float(S0["brake"].iloc[-1]))
+    now = dict(tier=float(S0["tier"].iloc[-1]), alert=float(S0["alert"].iloc[-1]), rally=float(S0["rally"].iloc[-1]), brake=float(S0["brake"].iloc[-1]))
     act = advice(st.iloc[-1], now)
     es, esfrom = future(p.iloc[-1])
     option, why = option_trade(p.index[-1], float(P.spy.iloc[-1]), float(P.vix.iloc[-1]), float(P.rf.iloc[-1]) * 252, moves)

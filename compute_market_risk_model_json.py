@@ -11,9 +11,11 @@ Two questions, two scores:
         weakness       0 at W = 0.4, 1 at W = 0.8. W is the mean of a US and a world reading of market internals (0 strong, 1 weak)
         not exhausted  0 at an RSI (14) of 30, 1 at 40
 
-Hedge = the largest of three triggers, as a share of the stocks held:
+Hedge = the largest of four triggers, as a share of the stocks held:
   SCORE   50% after two closes at 50 or more, 100% after two at 70 or more; until W < 0.5, RSI < 30 or 63 sessions
   ALERT   50% when the SPX correlation alert fires within 3% of the high; until RSI < 30 or 21 sessions
+  RALLY   50% on a bounce below the 200-day average while yields rise fast or defensive sectors lead (compute_short_the_rally_json.py, which runs
+          first). Added on 27 December 2026 as version 2.0. The other three together are version 1.0
   BRAKE   1 - 15% / realised volatility (21 sessions), never below 0
 
 A high risk score does not start a hedge: returns after such days were as good as after any other. Known at the close, trade at the next.
@@ -46,6 +48,7 @@ VOL, TREND, BREADTH = ["lrv21", "lrv63", "liv"], ["t200", "m63", "m252", "dd", "
 FAMILIES = {"Volatility": VOL, "Trend": TREND, "Breadth": BREADTH}
 REGIMES = [("Low", 20), ("Moderate", 50), ("Elevated", 80), ("High", 90), ("Extreme", 101)]
 SHRINK = {"alpha": 50.} if "alpha" in LogisticRegression().get_params() else {"C": .02}                      # the same setting: scikit-learn 1.10 renamed it (alpha = 1 / C)
+RALLY, RALLY_SIZE = os.path.join(DATA, "short_the_rally.json"), .5
 YEARS5, MINP, COST, CHART_FROM = 1260, 504, .0003, "1998-01-02"
 # closes that are wrong in the Barchart file of the index
 SPX_FIX = {"2002-10-08": 798.55, "2006-08-02": 1277.41, "2006-08-30": 1305.37, "2006-09-19": 1317.64, "2008-09-30": 1166.36, "2009-07-13": 901.05, "2009-11-27": 1091.49}
@@ -271,7 +274,20 @@ def score_hedge(H, W, rsi):
     return a * np.where(top, 1., .5)
 
 
-def signals(P, f):
+def rally(P, f):
+    """The rally hedge of version 2.0, from the file that compute_short_the_rally_json.py wrote just before: (size on each day, its readings).
+    If that file is older than the prices, an open hedge stays until a condition on the price closes it, and no new one is opened."""
+    d = json.load(open(RALLY, encoding="utf-8"))
+    ix, s = P.index, pd.Series(0., P.index)
+    for r in d["rallies"]:
+        s[(ix >= r["start"]) & (ix < (r["end"] or "2100"))] = RALLY_SIZE
+    for i in np.flatnonzero(ix > d["asOf"]):
+        s.iloc[i] = s.iloc[i - 1] if f["b200"].iloc[i] < 0 and f["rsi"].iloc[i] >= 30 else 0.
+    return s, d["now"]
+
+
+def signals(P, f, bounce=None):
+    """Version 2.0 with the rally hedge, version 1.0 without it."""
     dd, W, rsi = f["dd"], f["W"], f["rsi"]
     H, near, weak, fresh = opportunity(dd, W, rsi)
     tier = score_hedge(H, W, rsi)
@@ -280,8 +296,10 @@ def signals(P, f):
     fires = (c["gold"] > .65) & ((c["vix"] > 0) | (c["vvix"] > 0))
     alert = hold(fires & (dd >= -.03), rsi < 30, 21) * .5
     brake = (1 - 15 / f["rv21"]).clip(0, 1).fillna(0)
-    tactical = np.maximum(tier, alert)
-    return dict(near=near, weak=weak, fresh=fresh, H=H, tier=tier, alert=alert, brake=brake, tactical=tactical, hedge=np.maximum(tactical, brake), fires=fires, **{f"c_{k}": v for k, v in c.items()})
+    near_high = np.maximum(tier, alert)
+    bounce = tier * 0. if bounce is None else bounce
+    tactical = np.maximum(near_high, bounce)
+    return dict(near=near, weak=weak, fresh=fresh, H=H, tier=tier, alert=alert, rally=bounce, near_high=near_high, brake=brake, tactical=tactical, hedge=np.maximum(tactical, brake), fires=fires, **{f"c_{k}": v for k, v in c.items()})
 
 
 def pnl(P, pos):
@@ -297,7 +315,7 @@ def hedges(P, S, dd):
     for g, d in t[on].groupby((on & ~on.shift(1, fill_value=False)).cumsum()):
         a, b = p.index.get_loc(d.index[0]), p.index.get_loc(d.index[-1])
         seg = ex.iloc[a + 2:b + 3]
-        out.append(dict(start=iso(d.index[0]), end=None if b == len(p) - 1 else iso(p.index[b + 1]), why="Score" if S["tier"].iloc[a:b + 1].max() > 0 else "Alert", size=float(d.max()), days=len(d),
+        out.append(dict(start=iso(d.index[0]), end=None if b == len(p) - 1 else iso(p.index[b + 1]), why=next((n for n, k in (("Score", "tier"), ("Alert", "alert")) if S[k].iloc[a] > 0), "Rally"), size=float(d.max()), days=len(d),
                         dd=rnd(dd.iloc[a], 4), spx=rnd(p.iloc[a], 2), move=rnd((1 + seg).prod() - 1, 4) if len(seg) else None, result=rnd(pnl(P, t).iloc[a + 2:b + 4].sum(), 4)))
     return out
 
@@ -331,24 +349,24 @@ def main():
     f, us, world, X = features(P, C)
     prob, drive = risk(P.spx, X)
     MR = {h: score(q) for h, q in prob.items()}
-    S = signals(P, f)
+    S = signals(P, f, rally(P, f)[0])
     i, w = -1, max(-6, -len(P))
     miss = [k for k, v in {**{f"risk {h}": MR[h] for h in FALLS}, "opportunity": S["H"], "world internals": f["w_world"]}.items() if not np.isfinite(v.iloc[i])]
     if miss:
         raise SystemExit(f"no value for the last session: {', '.join(miss)}. The last good file stays.")
-    held = {k: int((S[k][::-1] > 0).cumprod().sum()) for k in ("tier", "alert", "tactical")}
+    held = {k: int((S[k][::-1] > 0).cumprod().sum()) for k in ("tier", "alert", "rally", "tactical")}
     fired = lambda v, lv: bool((v.iloc[-2:] >= lv).all())
     comp = [dict(name=k, side="US", value=rnd(v.iloc[i], 3), week=rnd(v.iloc[w], 3)) for k, v in us.items()] + [dict(name=k, side="World", value=rnd(v.iloc[i], 3), week=rnd(v.iloc[w], 3)) for k, v in world.items()]
     now = dict(date=iso(P.index[i]), spx=rnd(P.spx.iloc[i], 2), dd=rnd(f["dd"].iloc[i], 4), high=rnd(P.spx.rolling(252).max().iloc[i], 2), rsi=rnd(f["rsi"].iloc[i], 1), vix=rnd(P.vix.iloc[i], 2), rv21=rnd(f["rv21"].iloc[i], 1), b200=rnd(f["b200"].iloc[i], 4),
                W=rnd(f["W"].iloc[i], 3), wUS=rnd(f["w_us"].iloc[i], 3), wWorld=rnd(f["w_world"].iloc[i], 3),
                risk={h: dict(score=rnd(MR[h].iloc[i], 0), week=rnd(MR[h].iloc[w], 0), prob=rnd(prob[h].iloc[i], 3), regime=regime(MR[h].iloc[i]), drive=drive[h]) for h in FALLS},
                H=rnd(S["H"].iloc[i], 0), Hweek=rnd(S["H"].iloc[w], 0), Hyesterday=rnd(S["H"].iloc[-2], 0), parts=dict(near=rnd(S["near"].iloc[i], 3), weak=rnd(S["weak"].iloc[i], 3), fresh=rnd(S["fresh"].iloc[i], 3)),
-               two50=fired(S["H"], 50), two70=fired(S["H"], 70), hedge=rnd(S["hedge"].iloc[i], 3), tier=rnd(S["tier"].iloc[i], 2), alert=rnd(S["alert"].iloc[i], 2), brake=rnd(S["brake"].iloc[i], 3), held=held,
+               two50=fired(S["H"], 50), two70=fired(S["H"], 70), hedge=rnd(S["hedge"].iloc[i], 3), tier=rnd(S["tier"].iloc[i], 2), alert=rnd(S["alert"].iloc[i], 2), rally=rnd(S["rally"].iloc[i], 2), brake=rnd(S["brake"].iloc[i], 3), held=held,
                corr={k: rnd(S[f"c_{k}"].iloc[i], 2) for k in ("vix", "vvix", "gold")}, alertFires=bool(S["fires"].iloc[i]), components=comp)
     both = lambda a: ((1 + P.tr.loc[a:]).cumprod(), (1 + (P.tr + pnl(P, S["hedge"])).loc[a:]).cumprod())
     e0, e1 = both("2007-06")
     c = slice(CHART_FROM, None)
-    ser = dict(dates=[iso(d) for d in P.loc[c].index], spx=col(P.spx.loc[c], 2), **{f"m{h}": col(MR[h].loc[c], 0) for h in FALLS}, H=col(S["H"].loc[c], 0), W=col(f["W"].loc[c], 2), tier=col(S["tier"].loc[c], 1), alert=col(S["alert"].loc[c], 1), brake=col(S["brake"].loc[c], 2),
+    ser = dict(dates=[iso(d) for d in P.loc[c].index], spx=col(P.spx.loc[c], 2), **{f"m{h}": col(MR[h].loc[c], 0) for h in FALLS}, H=col(S["H"].loc[c], 0), W=col(f["W"].loc[c], 2), tier=col(S["tier"].loc[c], 1), alert=col(S["alert"].loc[c], 1), rally=col(S["rally"].loc[c], 1), brake=col(S["brake"].loc[c], 2),
                eqIndex=col(e0.reindex(P.loc[c].index), 3), eqModel=col(e1.reindex(P.loc[c].index), 3))
     Z = pd.DataFrame({"m63": MR[63] / 100, "m21": MR[21] / 100, "W": f["W"], "dd": f["dd"], "b200": f["b200"], "vol": np.log(f["rv21"])})
     doc = dict(computedAt=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), asOf=now["date"], frozen=iso(fixed), now=now, series=ser, hedges=hedges(P, S, f["dd"]), analogues=analogues(P.spx, Z, i), study=json.load(open(STUDY, encoding="utf-8")),

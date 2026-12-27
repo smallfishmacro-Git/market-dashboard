@@ -34,9 +34,10 @@ def test_ordered_by_size_and_horizon():
 
 def test_states_first_match_wins():
     rsi, vix, v3, b200, brake, tact, rel = flat(50), flat(15), flat(18), flat(.05), flat(0), flat(0), flat(1)
-    s = lambda **k: D.states(**{**dict(rsi=rsi, vix=vix, vix3m=v3, b200=b200, brake=brake, tactical=tact, rel=rel), **k}).iloc[-1]
+    s = lambda **k: D.states(**{**dict(rsi=rsi, vix=vix, vix3m=v3, b200=b200, brake=brake, near_high=tact, bounce=tact, rel=rel), **k}).iloc[-1]
     assert s() == "Normal" and s(rel=flat(1.3)) == "Elevated" and s(rel=flat(1.3), brake=flat(.2)) == "Late stage"
-    assert s(brake=flat(.2), tactical=flat(.5)) == "Attractive" and s(rsi=flat(25), tactical=flat(.5)) == "Exhaustion"
+    assert s(brake=flat(.2), near_high=flat(.5)) == "Attractive" and s(rsi=flat(25), near_high=flat(.5)) == "Exhaustion"
+    assert s(brake=flat(.2), bounce=flat(.5)) == "Rally" and s(near_high=flat(.5), bounce=flat(.5)) == "Attractive"
 
 
 def chain(S=700., vol=.18, when=pd.Timestamp("2026-12-24"), days=43, rate=.04):
@@ -72,8 +73,9 @@ def test_old_quotes_give_a_marked_estimate(monkeypatch):
 
 
 def test_advice_follows_the_model():
-    n = lambda t, a, b: dict(tier=t, alert=a, brake=b)
+    n = lambda t, a, b, r=0.: dict(tier=t, alert=a, rally=r, brake=b)
     assert D.advice("Attractive", n(.5, 0., .2))["tactical"] == .5
+    assert D.advice("Rally", n(0., 0., .2, .5))["kind"] == "Short index futures"
     x = D.advice("Exhaustion", n(0., 0., .4))
     assert x["tactical"] == 0 and x["cut"] == .4 and D.advice("Exhaustion", n(0., .5, .4))["size"] == .5
     assert D.advice("Late stage", n(0., 0., .3))["kind"] == "Hold less stock" and D.advice("Normal", n(0., 0., 0.))["size"] == 0

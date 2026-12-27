@@ -1,7 +1,9 @@
 """
 compute_short_the_rally_json.py - Short the Rally 2.0 for the Market Risk site (27 December 2026).
 
-Version 1.0 is the live hedge of compute_market_risk_model_json.py. It is read from there and never changed here. Version 2.0 is 1.0 plus one rule:
+Version 1.0 is the score hedge, the correlation alert and the brake of compute_market_risk_model_json.py. Version 2.0 is 1.0 plus one rule. Since
+27 December 2026 the Command center follows 2.0, and 1.0 is kept here for comparison. This script runs first: the other three read the rally hedge
+from its file (M.rally).
 
   RALLY HEDGE  50% of the stocks held, when the S&P 500 is below its 200-day average, has bounced (RSI 14 above 40) and PRESSURE is 0.65 or more
                on two closes. Closed when the index is back above the average, pressure falls below 0.5, or selling is exhausted (RSI below 30)
@@ -184,7 +186,7 @@ def main():
                pressure=rnd(push.iloc[i] * 100, 0), rates=rnd(rate.iloc[i] * 100, 0), defensive=rnd(dfn.iloc[i] * 100, 0), week=dict(rates=rnd(rate.iloc[-6] * 100, 0), defensive=rnd(dfn.iloc[-6] * 100, 0)),
                parts=[dict(name=k, value=rnd(v.iloc[i] * 100, 0), month=rnd(raw[k].diff(21).iloc[i] * 100, 0), half=rnd(raw[k].diff(126).iloc[i] * 100, 0)) for k, v in each.items()],
                sectors=[dict(days=n, gap=rnd(gap.rolling(n).sum().iloc[i] * 100, 1)) for n in SECTOR_DAYS],
-               double=bool(near.iloc[i] and both.iloc[i]), steps=[dict(text=t, met=bool(m)) for t, m in next_steps(on, below, push.iloc[i], f["rsi"].iloc[i])])
+               double=bool(near.iloc[i] and both.iloc[i]), ready=bool(below and f["rsi"].iloc[i] > BOUNCE and push.iloc[i] >= HIGH), steps=[dict(text=t, met=bool(m)) for t, m in next_steps(on, below, push.iloc[i], f["rsi"].iloc[i])])
     periods = [("all", "Since 1968", START, None), ("bear", "1968 to 2011", START, "2011-12-31"), ("recent", "Since 2012", "2012-01-01", None)]
     if (ix > FROZEN).sum() >= 21:
         periods.append(("live", "Live, after the rule was fixed", iso(ix[ix > FROZEN][0]), None))

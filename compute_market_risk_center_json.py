@@ -12,7 +12,8 @@ Four layers, each in its own file:
 BACKTESTS  known at the close of t, traded at the close of t+1, earning from t+2. Futures 0.03% a side, Treasuries 0.04%. With dividends and interest.
 SCENARIOS  ten more sessions are added to the real history and the scores, chances and rules are computed again with the models of today. Nothing is
            forecast: a scenario answers "what would the model say if", not "what will happen".
-Runs after the other two. If prices are missing or a check fails, the script stops and the last good files stay in place.
+VERSION    since 27 December 2026 the hedge is Short the Rally 2.0. "one" in the backtests is the Command center as it was before, without the rally hedge.
+Runs after the other three. If prices are missing or a check fails, the script stops and the last good files stay in place.
 """
 import json
 import os
@@ -24,6 +25,7 @@ import pandas as pd
 
 import compute_drawdown_probabilities_json as D
 import compute_market_risk_model_json as M
+import compute_short_the_rally_json as R
 import market_risk_strategy as T
 
 OUT = os.environ.get("CENTER_OUT", os.path.join(M.DATA, "market_risk_center.json"))
@@ -46,10 +48,11 @@ def load(name):
 def positions(P, S, MR, prob):
     """The size of each hedge as decided at the close: (part in short futures, part moved from stocks to Treasuries)."""
     two = lambda c: c & c.shift(1, fill_value=False)
-    none, tact, b = P.spx * 0., S["tactical"], S["brake"]
+    none, tact, one, b = P.spx * 0., S["tactical"], S["near_high"], S["brake"]
+    split = lambda t: (t, (b - t).clip(lower=0).where(b >= .05, 0.))
     below = P.spx < P.spx.rolling(200).mean()
     return {"hold": (none, none), "trend": (two(below) * 1., none), "risk": (two(MR[21] >= 80) * .5, none), "opportunity": (S["tier"], none),
-            "chance": (two(prob[(21, .05)] >= .25) * .5, none), "system": (S["hedge"], none), "dynamic": (tact, (b - tact).clip(lower=0).where(b >= .05, 0.))}
+            "chance": (two(prob[(21, .05)] >= .25) * .5, none), "rally": (S["rally"], none), "system": (S["hedge"], none), "one": split(one), "dynamic": split(tact)}
 
 
 def returns(P, ief, pos):
@@ -95,11 +98,11 @@ SUNNY = [("Recovery of the 1980s", "1982-08-12", "1987-08-25"), ("The 1990s", "1
 def backtests(P, ief, pos, vixy, frozen):
     add = {k: returns(P, ief, v) for k, v in pos.items()}
     size = {k: (v[0] + v[1]).shift(2).fillna(0) for k, v in pos.items()}
-    first = {k: "1981-01-02" for k in pos} | {"dynamic": "2003-01-02"}
+    first = {k: "1981-01-02" for k in pos} | {"dynamic": "2003-01-02", "one": "2003-01-02"}
     if vixy is not None:                                            # published equity of the VIXY model, on the days of the index
         eq = vixy["equity"].reindex(P.index).ffill()
         add["vixy"], size["vixy"], first["vixy"] = (eq.pct_change(fill_method=None) - P.tr).fillna(0), vixy["weight"].reindex(P.index).ffill().fillna(0), "2011-01-04"
-    order = [k for k in ("hold", "vixy", "trend", "risk", "opportunity", "chance", "system", "dynamic") if k in add]
+    order = [k for k in ("hold", "vixy", "trend", "risk", "opportunity", "chance", "rally", "system", "one", "dynamic") if k in add]
     table = []
     for key, a, name in PERIODS + [("live", iso(frozen + pd.Timedelta(days=1)), "New to the model")]:
         ix = P.index[P.index >= a]
@@ -142,7 +145,7 @@ def after_signal(P, pos, vixy):
     """What followed at each horizon while a signal was on, and after it had just come on. Hedge: a short future held for exactly that long."""
     out = []
     ex = np.log1p(P.tr - P.rf).cumsum()
-    on = {k: (v[0] + v[1]) > .02 for k, v in pos.items() if k not in ("hold", "system")}
+    on = {k: (v[0] + v[1]) > .02 for k, v in pos.items() if k not in ("hold", "system", "one")}
     on["any"] = P.spx > 0
     if vixy is not None:
         on["vixy"] = vixy["weight"].reindex(P.index).ffill().fillna(0) > 0
@@ -160,17 +163,17 @@ def after_signal(P, pos, vixy):
     return out
 
 
-def joining_late(P, S, held):
+def joining_late(P, t, held):
     """The hedges that were still on after so many sessions: what a hedge opened only then added until the model closed it, at full size."""
-    on, ex, rest = S["tactical"] > 0, P.tr - P.rf, []
-    for _, d in S["tactical"][on].groupby((on & ~on.shift(1, fill_value=False)).cumsum()):
+    on, ex, rest = t > 0, P.tr - P.rf, []
+    for _, d in t[on].groupby((on & ~on.shift(1, fill_value=False)).cumsum()):
         a, b = P.index.get_loc(d.index[0]), P.index.get_loc(d.index[-1])
         if len(d) > held and b + 3 <= len(P):
             rest.append((b - a - held, -((1 + ex.iloc[a + held + 1:b + 3]).prod() - 1) - 2 * FUT))
     if len(rest) < 10:
         return None
     n, r = np.array(rest).T
-    return dict(sessions=held, cases=len(r), mean=rnd(r.mean(), 4), win=rnd((r > 0).mean(), 2), more=rnd(n.mean(), 0))
+    return dict(start=iso(t.index[-held]), sessions=held, cases=len(r), mean=rnd(r.mean(), 4), win=rnd((r > 0).mean(), 2), more=rnd(n.mean(), 0))
 
 
 # ---------- instruments ----------
@@ -333,7 +336,7 @@ class Scenarios:
                 u1[k] = np.clip(u1[k] + shift, 0, 1)
         w1 = (w1 + shift).clip(0, 1)
         W0, W1 = s.f["W"].iloc[-1], float(np.mean([u1.mean(), w1.mean()]))
-        n = max(int(s.held) + 6, 12)                                # far enough back to meet the open hedge before it began
+        n = max(int(s.heldTier) + 6, 12)                                # far enough back to meet the open hedge before it began
         W = pd.concat([s.f["W"].iloc[-n:], pd.Series(W0 + (W1 - W0) * np.arange(1, STEPS + 1) / STEPS, f["dd"].index[-STEPS:])])
         dd, rsi = f["dd"].reindex(W.index), f["rsi"].reindex(W.index)
         H = M.opportunity(dd, W, rsi)[0]
@@ -343,7 +346,12 @@ class Scenarios:
             X[c] = np.clip(s.X[c].iloc[-1] - shift, 0, 1)
         X["summ"], X["adl"] = 1 - u1["Summation index"], 1 - u1["A/D line"]
         alert = float(s.S["alert"].iloc[-1]) if s.heldAlert + STEPS < T.ALERT_DAYS and rsi.iloc[-1] >= 30 else 0.
-        return dict(X=X, vol=vol, vix=vix, H=float(H.iloc[-1]), W=W1, tier=tier, alert=alert, dd=float(dd.iloc[-1]), rsi=float(rsi.iloc[-1]), rv21=float(f["rv21"].iloc[-1]), b200=float(f["b200"].iloc[-1]))
+        bounce, two = float(s.S["rally"].iloc[-1]), s.ready
+        for below, r in zip(f["b200"].iloc[-STEPS:] < 0, f["rsi"].iloc[-STEPS:]):      # the pressure stays where it is today
+            ok = below and r > R.BOUNCE and s.pressure >= R.HIGH
+            bounce = (bounce if below and r >= R.EXHAUSTED and s.pressure >= R.LOW else 0.) if bounce else R.SIZE * (ok and two)
+            two = ok
+        return dict(X=X, vol=vol, vix=vix, H=float(H.iloc[-1]), W=W1, tier=tier, alert=alert, rally=float(bounce), dd=float(dd.iloc[-1]), rsi=float(rsi.iloc[-1]), rv21=float(f["rv21"].iloc[-1]), b200=float(f["b200"].iloc[-1]))
 
     def answer(s, L):
         """Scores, chances and position for a list of readings, all at once."""
@@ -356,11 +364,12 @@ class Scenarios:
                 A[:, i, j] = (np.searchsorted(s.unit[h], np.log1p(-x) / unit, side="right") / len(s.unit[h]) + s.logit[(h, x)](X)) / 2
         A, out = D.ordered(A), []
         for i, r in enumerate(L):
-            brake, tact = float(np.clip(1 - 15 / r["rv21"], 0, 1)), max(r["tier"], r["alert"])
+            brake, high = float(np.clip(1 - 15 / r["rv21"], 0, 1)), max(r["tier"], r["alert"])
+            tact = max(high, r["rally"])
             p21 = A[i, D.HORIZONS.index(21), D.FALLS.index(.05)]
             curve = s.vix3m.iloc[-1] * (r["vix"] / s.P.vix.iloc[-1]) ** s.slow
             top = np.searchsorted(s.top, r["vix"], side="right") / len(s.top)
-            state = "Exhaustion" if r["rsi"] < 30 or (r["vix"] > curve and top > .9) else "Attractive" if tact > 0 else "Late stage" if brake > .15 or (r["b200"] < 0 and top > .5) else "Elevated" if p21 / s.base >= 1.25 else "Normal"
+            state = "Exhaustion" if r["rsi"] < 30 or (r["vix"] > curve and top > .9) else "Attractive" if high > 0 else "Rally" if tact > 0 else "Late stage" if brake > .15 or (r["b200"] < 0 and top > .5) else "Elevated" if p21 / s.base >= 1.25 else "Normal"
             out.append(dict(risk=[rnd(score[h][i], 0) for h in M.FALLS], H=rnd(r["H"], 0), p=[rnd(A[i, k, D.FALLS.index(FALL_AT[h])], 3) for k, h in enumerate(D.HORIZONS)], tactical=tact, brake=rnd(brake, 3), state=state, rsi=rnd(r["rsi"], 0), W=rnd(r["W"], 2), dd=rnd(r["dd"], 3)))
         return out
 
@@ -386,7 +395,7 @@ class Scenarios:
         for r in rows:
             q = T.sizes(dict(tactical=r["tactical"], brake=r["brake"]))
             r.update(futures=q["futures"], cut=q["cut"])
-        names = ["Attractive", "Normal", "Elevated", "Late stage", "Exhaustion"]
+        names = ["Attractive", "Normal", "Elevated", "Late stage", "Exhaustion", "Rally"]
         pack = [[*r["risk"], r["H"], *r["p"], r["futures"], r["cut"], names.index(r["state"]), r["W"], r["rsi"], r["dd"]] for r in rows]
         return dict(axes=SCEN, steps=STEPS, columns=["m21", "m42", "m63", "H", "p10", "p21", "p42", "p63", "futures", "cut", "state", "W", "rsi", "dd"], states=names, rows=pack, seen=n, usual=usual, windows=total, swing=rnd(s.k, 2))
 
@@ -422,23 +431,25 @@ def main():
     P, C, frozen = M.panel()
     f, us, world, X = M.features(P, C)
     mprob, _ = M.risk(P.spx, X)
-    MR, S = {h: M.score(q) for h, q in mprob.items()}, M.signals(P, f)
+    MR = {h: M.score(q) for h, q in mprob.items()}
+    bounce, push = M.rally(P, f)
+    S = M.signals(P, f, bounce)
     vix3m = M.bar("CBOE_3-Month_VIX_$VXV").reindex(P.index).ffill(limit=3)
     low, vol, prob = D.chances(P.spx, P.vix, X)
     usual = {h: float((low[h].loc["1966-01-01":].dropna() <= -FALL_AT[h]).mean()) for h in D.HORIZONS}
     base = D.usual(low[21], .05, 21)
     rel = prob[(21, .05)] / base
-    st = D.states(f["rsi"], P.vix, vix3m, f["b200"], S["brake"], S["tactical"], rel)
+    st = D.states(f["rsi"], P.vix, vix3m, f["b200"], S["brake"], S["near_high"], S["rally"], rel)
     ief = M.yahoo("IEF", "2002-07-01")
     if ief.index[0] > pd.Timestamp("2002-12-31"):
         raise SystemExit("the history of the Treasury fund is too short. The last good files stay.")
     ief = ief.reindex(P.index).ffill(limit=3).pct_change(fill_method=None)
     more, vixy = others(P)
-    held = {k: int((S[k][::-1] > 0).cumprod().sum()) for k in ("tier", "alert", "tactical")}
+    held = {k: int((S[k][::-1] > 0).cumprod().sum()) for k in ("tier", "alert", "rally", "tactical")}
     g = lambda s, i=-1: float(s.iloc[i])
     top = P.vix.rolling(M.YEARS5, min_periods=252).rank(pct=True)
-    n = dict(tactical=g(S["tactical"]), tier=g(S["tier"]), alert=g(S["alert"]), brake=g(S["brake"]), before=g(S["tactical"], -2), brakeBefore=g(S["brake"], -2), H=g(S["H"]), Hbefore=g(S["H"], -2), W=g(f["W"]), wUS=g(f["w_us"]), wWorld=g(f["w_world"]), rsi=g(f["rsi"]), dd=g(f["dd"]), rv21=g(f["rv21"]), b200=g(f["b200"]),
-             vix=g(P.vix), vix3m=g(vix3m) if np.isfinite(g(vix3m)) else None, vixRank=g(top), p21=g(prob[(21, .05)]), base21=usual[21], week21=g(prob[(21, .05)], -6), held=held["tactical"], heldAlert=held["alert"], state=st.iloc[-1], alertFires=bool(S["fires"].iloc[-1]), hyRank=g(us["High-yield spread, 3-month change"]), other=more)
+    n = dict(tactical=g(S["tactical"]), tier=g(S["tier"]), alert=g(S["alert"]), rally=g(S["rally"]), brake=g(S["brake"]), before=g(S["tactical"], -2), brakeBefore=g(S["brake"], -2), H=g(S["H"]), Hbefore=g(S["H"], -2), W=g(f["W"]), wUS=g(f["w_us"]), wWorld=g(f["w_world"]), rsi=g(f["rsi"]), dd=g(f["dd"]), rv21=g(f["rv21"]), b200=g(f["b200"]),
+             vix=g(P.vix), vix3m=g(vix3m) if np.isfinite(g(vix3m)) else None, vixRank=g(top), p21=g(prob[(21, .05)]), base21=usual[21], week21=g(prob[(21, .05)], -6), held=held["tactical"], heldTier=held["tier"], heldAlert=held["alert"], average=g(P.spx.rolling(200).mean()), rates=push["rates"] / 100, defensive=push["defensive"] / 100, pressureDate=push["date"], rallyReady=bool(push["ready"] and push["date"] == iso(P.index[-1])), state=st.iloc[-1], alertFires=bool(S["fires"].iloc[-1]), hyRank=g(us["High-yield spread, 3-month change"]), other=more)
     bad = [k for k, v in n.items() if isinstance(v, float) and not np.isfinite(v)]
     if bad:
         raise SystemExit(f"no value for the last session: {', '.join(bad)}. The last good files stay.")
@@ -450,15 +461,16 @@ def main():
     pos = positions(P, S, MR, prob)
     table, curve, periods, add, size = backtests(P, ief, pos, vixy, frozen)
     sc = Scenarios(P, C, f, us, world, X, S, mprob, low, vol, vix3m, g(base))
-    sc.held, sc.heldAlert = held["tactical"], held["alert"]
+    sc.heldTier, sc.heldAlert, sc.pressure, sc.ready = held["tier"], held["alert"], push["pressure"] / 100, n["rallyReady"]
     comp, history = components(P, f, us, world, X, sc.chance, sc.push, n)
     change = S["tactical"].diff().fillna(0) != 0
     last = S["tactical"].index[change][-1]
     ready = {k: rnd(v, 4) if isinstance(v, float) else v for k, v in n.items()}
+    kind = "near_high" if g(S["near_high"]) > 0 else "rally"         # compared with past hedges of the same kind
     act, size_now = T.say(n), T.sizes(n)
     stamp = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     doc = dict(computedAt=stamp, asOf=iso(P.index[-1]), frozen=iso(frozen), spx=rnd(g(P.spx), 2), high=rnd(g(P.spx.rolling(252).max()), 2), action=act, evidence=T.evidence(n), triggers=T.triggers(n), instruments=T.choose(n), prices=instruments(P), horizons=H,
-               change=dict(date=iso(last), size=rnd(S["tactical"][last], 2), before=rnd(S["tactical"].shift(1)[last], 2)), late=joining_late(P, S, held["tactical"]) if n["tactical"] > 0 else None, readings=ready, stateDays=int((st[::-1] == st.iloc[-1]).cumprod().sum()), components=comp, scenarios=sc.run(n["tactical"]))
+               change=dict(date=iso(last), size=rnd(S["tactical"][last], 2), before=rnd(S["tactical"].shift(1)[last], 2)), late=joining_late(P, S[kind], int((S[kind][::-1] > 0).cumprod().sum())) if n["tactical"] > 0 else None, readings=ready, stateDays=int((st[::-1] == st.iloc[-1]).cumprod().sum()), components=comp, scenarios=sc.run(n["tactical"]))
     a = write(OUT, doc)
     c = slice(M.CHART_FROM, None)
     daily = dict(dates=[iso(d) for d in P.loc[c].index], futures=col(pos["dynamic"][0].loc[c], 1), cut=col(pos["dynamic"][1].loc[c], 2))

@@ -24,8 +24,8 @@
       },
       "feature_values": {
         "VRatio": 1.186,
-        "Contango": 5.82,
-        "Contango Roll": 22.83,
+        "Contango": 5.64,
+        "Contango Roll": 22.45,
         "VRP": -4.23,
         "FVRP": 7.22,
         "Vol Momentum": 5.49,
@@ -36,7 +36,7 @@
     "ml_logreg": {
       "signal": "RISK-ON",
       "signal_value": 1,
-      "probability": 0.3913,
+      "probability": 0.3927,
       "threshold": 0.5,
       "target": "\u22655% drawdown in 20 trading days"
     }
@@ -20713,7 +20713,7 @@
       },
       {
         "d": "2026-12-29",
-        "v": 0.3913
+        "v": 0.3927
       }
     ]
   },

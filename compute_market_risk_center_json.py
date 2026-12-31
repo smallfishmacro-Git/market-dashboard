@@ -5,9 +5,10 @@ Four layers, each in its own file:
   scores       compute_market_risk_model_json.py          Market Risk Score, Hedge Opportunity Score, hedge rules
   forecasts    compute_drawdown_probabilities_json.py     chances of a fall, state of the market, price of the put spread
   decisions    market_risk_strategy.py                    what follows from the readings of today
-  this file    puts the readings together, runs the backtests and the scenarios, and writes two files for the site
+  this file    puts the readings together, runs the backtests and the scenarios, and writes three files for the site
     market_risk_center.json     what to do now, what comes next, instruments, components, scenarios
     market_risk_evidence.json   backtests with their equity curves, periods, history of the indicators
+    market_risk_parts.json      every reading behind the four signals for each session since 2000, and what the other models of the site did
 
 BACKTESTS  known at the close of t, traded at the close of t+1, earning from t+2. Futures 0.03% a side, Treasuries 0.04%. With dividends and interest.
 SCENARIOS  ten more sessions are added to the real history and the scores, chances and rules are computed again with the models of today. Nothing is
@@ -30,6 +31,8 @@ import market_risk_strategy as T
 
 OUT = os.environ.get("CENTER_OUT", os.path.join(M.DATA, "market_risk_center.json"))
 EVIDENCE = os.environ.get("EVIDENCE_OUT", os.path.join(M.DATA, "market_risk_evidence.json"))
+PARTS = os.environ.get("PARTS_OUT", os.path.join(M.DATA, "market_risk_parts.json"))
+PARTS_FROM = "2000-01-03"
 rnd, iso, col = M.rnd, M.iso, M.col
 FALL_AT = {10: .03, 21: .05, 42: .07, 63: .10}                     # the fall that is watched at each horizon
 VIXY_MODEL = "Fixed eVRP(5D)+MA30"                                 # the version of the VIXY model with the best return per risk
@@ -426,6 +429,44 @@ def others(P):
     return o, line
 
 
+def health(name, ix):
+    """Out of stocks while a composite of the site (Trend Health, long term) says BEAR. 1 is out, 0 is in."""
+    d = pd.read_csv(os.path.join(M.DATA, name), index_col=0, parse_dates=True)["Trend"].dropna()
+    s = d[~d.index.duplicated(keep="last")].reindex(ix.union(d.index)).ffill(limit=5).reindex(ix)
+    return (1 - s).where(ix >= d.index[0])
+
+
+def parts(P, f, us, world, S, pos, ief, vixy):
+    """What the page "Model" shows for any day: the readings, the four signals, and the size of every model. Readings are cut, not rounded, so a
+    reading below a threshold never prints as the threshold."""
+    ix = P.loc[PARTS_FROM:].index
+    cut = lambda s, k: col(np.floor(s.reindex(ix).astype(float) * 10 ** k + 1e-7) / 10 ** k, k)
+    r = load("short_the_rally.json")
+    push = pd.DataFrame({k: r["series"][k] for k in ("rates", "defensive")}, index=pd.to_datetime(r["series"]["dates"]), dtype=float) if r else pd.DataFrame({"rates": [], "defensive": []}, dtype=float)
+    none = P.spx * 0.
+    alone = {"score": (S["tier"], none), "alert": (S["alert"], none), "rally": (S["rally"], none), "brake": (none, S["brake"].where(S["brake"] >= .05, 0.))}
+    model = {"now": pos["dynamic"], "before": pos["one"], "risk": pos["risk"], "average": pos["trend"]}
+    for k, name in (("health", "market_risk_health_model.csv"), ("long", "market_risk_lt_composite.csv")):
+        try:
+            model[k] = (health(name, P.index).fillna(0), none)
+        except (OSError, KeyError, ValueError) as e:
+            print(f"without {name}: {e}")
+    size = {k: v[0] + v[1] for k, v in model.items()}
+    if vixy is not None:
+        size["vixy"] = vixy["weight"].reindex(P.index).ffill()
+    table = []
+    for key, a in (("2011", "2011-01-04"), ("2019", "2019-01-02")):
+        i = P.loc[a:].index
+        row = lambda k, x, s: dict(key=k, **{q: v for q, v in stats((P.tr + x)[i], P.tr[i], P.rf[i], x[i], s[i]).items() if q in ("cagr", "fall", "sharpe", "size", "trades", "win")})
+        L = [row("hold", none, none)] + [row(k, returns(P, ief, v), (v[0] + v[1]).shift(2).fillna(0)) for k, v in {**alone, **model}.items()]
+        if vixy is not None:
+            L.append(row("vixy", (vixy["equity"].reindex(P.index).ffill().pct_change(fill_method=None) - P.tr).fillna(0), size["vixy"].fillna(0)))
+        table.append(dict(key=key, start=iso(i[0]), end=iso(i[-1]), rows=L))
+    return dict(dates=[iso(d) for d in ix], spx=col(P.spx[ix], 2), dd=cut(f["dd"] * 100, 2), rsi=cut(f["rsi"], 2), rv=cut(f["rv21"], 2), b200=cut(f["b200"] * 100, 2), H=cut(S["H"], 2), W=cut(f["W"] * 100, 2),
+                us={k: cut(v * 100, 0) for k, v in us.items()}, world={k: cut(v * 100, 0) for k, v in world.items()}, corr={k: cut(S[f"c_{k}"], 4) for k in ("vix", "vvix", "gold")}, rates=cut(push["rates"], 1), defensive=cut(push["defensive"], 1),
+                tier=cut(S["tier"], 1), alert=cut(S["alert"], 1), rally=cut(S["rally"], 1), brake=cut(S["brake"] * 100, 1), futures=cut(pos["dynamic"][0], 1), moved=cut(pos["dynamic"][1] * 100, 1), size={k: cut(v * 100, 0) for k, v in size.items() if k != "now"}, tables=table)
+
+
 def main():
     t0 = time.time()
     P, C, frozen = M.panel()
@@ -476,6 +517,7 @@ def main():
     daily = dict(dates=[iso(d) for d in P.loc[c].index], futures=col(pos["dynamic"][0].loc[c], 1), cut=col(pos["dynamic"][1].loc[c], 2))
     ev = dict(computedAt=stamp, asOf=doc["asOf"], frozen=doc["frozen"], vixyModel=VIXY_MODEL, tables=table, curve=curve, periods=periods, daily=daily, after=after_signal(P, pos, vixy), rebalancing=rebalancing(P, ief, pos["dynamic"]), history=history)
     b = write(EVIDENCE, ev)
+    write(PARTS, dict(computedAt=stamp, asOf=doc["asOf"], **parts(P, f, us, world, S, pos, ief, vixy)))
     print(f"{doc['asOf']}: {act['head']} ({act['code']}), stocks {size_now['stocks']:.0%}, {len(doc['prices']['list'])} prices ({time.time() - t0:.0f}s, {a:.0f} and {b:.0f} kB)")
     return dict(P=P, f=f, S=S, MR=MR, prob=prob, st=st, pos=pos, add=add, size=size, ief=ief, sc=sc, n=n, doc=doc, ev=ev, us=us, world=world, X=X, C=C)
 

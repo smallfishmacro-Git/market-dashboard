@@ -163,6 +163,9 @@ def next_steps(on, below, push, rsi):
     return [("The S&P 500 is below its 200-day average", below), (f"The RSI is above {BOUNCE}: the index has bounced", rsi > BOUNCE), (f"Pressure is {HIGH * 100:.0f} or more on two closes", push >= HIGH)]
 
 
+cut = lambda v: np.floor(v * 1000 + 1e-7) / 10                        # one decimal, never rounded up: 64.96 must not read as 65
+
+
 def main():
     t0 = time.time()
     P, C, _ = M.panel()
@@ -183,7 +186,7 @@ def main():
     below, on = bool(p.iloc[i] < ma.iloc[i]), bool(rally.iloc[i] > 0)
     now = dict(date=iso(ix[i]), spx=rnd(p.iloc[i], 2), average=rnd(ma.iloc[i], 2), gap=rnd((p.iloc[i] / ma.iloc[i] - 1) * 100, 1), rsi=rnd(f["rsi"].iloc[i], 1), below=below,
                one=rnd(one.iloc[i], 3), two=rnd(two.iloc[i], 3), tactical=rnd(S["tactical"].iloc[i], 2), brake=rnd(S["brake"].iloc[i], 3), rally=rnd(rally.iloc[i], 2), before=rnd(rally.iloc[-2], 2),
-               pressure=rnd(push.iloc[i] * 100, 0), rates=rnd(rate.iloc[i] * 100, 0), defensive=rnd(dfn.iloc[i] * 100, 0), week=dict(rates=rnd(rate.iloc[-6] * 100, 0), defensive=rnd(dfn.iloc[-6] * 100, 0)),
+               pressure=cut(push.iloc[i]), rates=cut(rate.iloc[i]), defensive=cut(dfn.iloc[i]), week=dict(rates=rnd(rate.iloc[-6] * 100, 0), defensive=rnd(dfn.iloc[-6] * 100, 0)),
                parts=[dict(name=k, value=rnd(v.iloc[i] * 100, 0), month=rnd(raw[k].diff(21).iloc[i] * 100, 0), half=rnd(raw[k].diff(126).iloc[i] * 100, 0)) for k, v in each.items()],
                sectors=[dict(days=n, gap=rnd(gap.rolling(n).sum().iloc[i] * 100, 1)) for n in SECTOR_DAYS],
                double=bool(near.iloc[i] and both.iloc[i]), ready=bool(below and f["rsi"].iloc[i] > BOUNCE and push.iloc[i] >= HIGH), steps=[dict(text=t, met=bool(m)) for t, m in next_steps(on, below, push.iloc[i], f["rsi"].iloc[i])])
@@ -193,7 +196,7 @@ def main():
     c, w = p.loc[CHART_FROM:].index, lambda s, d: col(s.loc[CHART_FROM:], d)
     eq = {k: (1 + (P.tr + (M.pnl(P, h) if h is not None else 0)).loc[START:]).cumprod().resample("W-FRI").last().dropna() for k, h in (("index", None), ("one", one), ("two", two))}
     doc = dict(computedAt=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), asOf=now["date"], frozen=FROZEN, liveDays=int((ix > FROZEN).sum()), now=now,
-               series=dict(dates=[iso(d) for d in c], spx=w(p, 1), average=w(ma, 1), rates=w(rate * 100, 0), defensive=w(dfn * 100, 0), one=w(one, 2), two=w(two, 2), rally=w(rally, 1), double=w((near & both) * 1., 0)),
+               series=dict(dates=[iso(d) for d in c], spx=w(p, 1), average=w(ma, 1), rates=w(cut(rate), 1), defensive=w(cut(dfn), 1), one=w(one, 2), two=w(two, 2), rally=w(rally, 1), double=w((near & both) * 1., 0)),
                curve=dict(dates=[iso(d) for d in eq["one"].index], **{k: col(v, 3) for k, v in eq.items()}),
                tables=[dict(key=k, name=n, start=a, end=b, rows=[dict(key=q, **stats(P, h, a, b)) for q, h in (("index", None), ("one", one), ("two", two))]) for k, n, a, b in periods],
                falls=in_falls(P, one, two), rallies=rallies(P, rally, rate, dfn), study=json.load(open(STUDY, encoding="utf-8")),

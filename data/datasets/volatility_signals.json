@@ -1,12 +1,12 @@
 {
-  "last_updated": "2026-12-30",
+  "last_updated": "2026-12-31",
   "data_range": {
     "start": "2008-01-28",
-    "end": "2026-12-30",
-    "trading_days": 4762
+    "end": "2026-12-31",
+    "trading_days": 4763
   },
   "current_signals": {
-    "date": "2026-12-30",
+    "date": "2026-12-31",
     "part3_rule": {
       "signal": "RISK-ON",
       "signal_value": 1,
@@ -23,20 +23,20 @@
         "VIX3M Mean Rev (12 < VIX3M < 20)": true
       },
       "feature_values": {
-        "VRatio": 1.137,
-        "Contango": 4.63,
-        "Contango Roll": 14.75,
-        "VRP": -1.82,
-        "FVRP": 5.46,
-        "Vol Momentum": 4.18,
-        "VIX": 16.82,
-        "VIX3M": 19.12
+        "VRatio": 1.119,
+        "Contango": 3.57,
+        "Contango Roll": 11.47,
+        "VRP": -2.11,
+        "FVRP": 6.67,
+        "Vol Momentum": 3.32,
+        "VIX": 17.69,
+        "VIX3M": 19.8
       }
     },
     "ml_logreg": {
       "signal": "RISK-ON",
       "signal_value": 1,
-      "probability": 0.4511,
+      "probability": 0.4764,
       "threshold": 0.5,
       "target": "\u22655% drawdown in 20 trading days"
     }
@@ -44,27 +44,27 @@
   "performance": {
     "buy_hold": {
       "label": "Buy & Hold",
-      "cagr": 9.45,
+      "cagr": 9.4,
       "volatility": 19.83,
-      "sharpe": 0.48,
+      "sharpe": 0.47,
       "max_drawdown": -52.58,
-      "total_return": 450.98
+      "total_return": 446.04
     },
     "part3_rule": {
       "label": "Part 3 Rule",
-      "cagr": 7.15,
+      "cagr": 7.1,
       "volatility": 12.87,
-      "sharpe": 0.56,
+      "sharpe": 0.55,
       "max_drawdown": -30.53,
-      "total_return": 268.99
+      "total_return": 265.68
     },
     "ml_logreg": {
       "label": "ML LogReg (p\u22650.50)",
-      "cagr": 4.64,
+      "cagr": 4.59,
       "volatility": 15.01,
       "sharpe": 0.31,
       "max_drawdown": -52.58,
-      "total_return": 135.49
+      "total_return": 133.38
     }
   },
   "equity_curves": {
@@ -3602,7 +3602,7 @@
         "v": 4.4873
       },
       {
-        "d": "2024-12-30",
+        "d": "2025-01-03",
         "v": 4.4393
       },
       {
@@ -5612,6 +5612,10 @@
       {
         "d": "2026-12-30",
         "v": 5.5098
+      },
+      {
+        "d": "2026-12-31",
+        "v": 5.4604
       }
     ],
     "part3_rule": [
@@ -9148,7 +9152,7 @@
         "v": 3.4091
       },
       {
-        "d": "2024-12-30",
+        "d": "2025-01-03",
         "v": 3.3726
       },
       {
@@ -11158,6 +11162,10 @@
       {
         "d": "2026-12-30",
         "v": 3.6899
+      },
+      {
+        "d": "2026-12-31",
+        "v": 3.6568
       }
     ],
     "ml_logreg": [
@@ -14694,7 +14702,7 @@
         "v": 2.1564
       },
       {
-        "d": "2024-12-30",
+        "d": "2025-01-03",
         "v": 2.1333
       },
       {
@@ -16704,15 +16712,15 @@
       {
         "d": "2026-12-30",
         "v": 2.3549
+      },
+      {
+        "d": "2026-12-31",
+        "v": 2.3338
       }
     ]
   },
   "signal_charts": {
     "part3_rule": [
-      {
-        "d": "2024-12-30",
-        "v": 1
-      },
       {
         "d": "2024-12-31",
         "v": 1
@@ -18720,13 +18728,13 @@
       {
         "d": "2026-12-30",
         "v": 1
+      },
+      {
+        "d": "2026-12-31",
+        "v": 1
       }
     ],
     "ml_probability": [
-      {
-        "d": "2024-12-30",
-        "v": 0.5057
-      },
       {
         "d": "2024-12-31",
         "v": 0.4912
@@ -20729,11 +20737,15 @@
       },
       {
         "d": "2026-12-29",
-        "v": 0.3956
+        "v": 0.3996
       },
       {
         "d": "2026-12-30",
-        "v": 0.4511
+        "v": 0.4537
+      },
+      {
+        "d": "2026-12-31",
+        "v": 0.4764
       }
     ]
   },
@@ -20933,12 +20945,6 @@
       }
     ],
     "ml_logreg": [
-      {
-        "date": "2024-12-31",
-        "action": "ENTER",
-        "spx": 5881.63,
-        "signal": "ML LogReg"
-      },
       {
         "date": "2025-02-28",
         "action": "EXIT",
